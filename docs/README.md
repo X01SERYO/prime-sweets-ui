@@ -27,6 +27,9 @@ Business rules (Sales Day, sale totals, invoice numbering, Load Sheet aggregatio
 | [pdrs/PDR-006.md](./pdrs/PDR-006.md) | Pedidos screen (suppliers and purchase sheet) | Implemented. The seller flow is in flows. |
 | [specs/SPEC-006.md](./specs/SPEC-006.md) | Implementation guide for UI PDR-006 | Implemented in `src/modules/purchasing`. |
 | [adrs/ADR-005.md](./adrs/ADR-005.md) | Pedidos is its own feature module | Accepted. The `purchasing` module follows it. |
+| [pdrs/PDR-007.md](./pdrs/PDR-007.md) | Screens for the platform adjustments (API PDR-006) | Proposal. Not a description of the running UI. |
+| [specs/SPEC-007.md](./specs/SPEC-007.md) | Implementation guide for UI PDR-007 | Proposed. Do not copy it into architecture, model, or flows until the code lands. |
+| [adrs/ADR-006.md](./adrs/ADR-006.md) | Two modes in one shell; share and loading stay in the UI | Proposed. Binding for PDR-007. |
 | [architecture/](./architecture/README.md) | C4 model of **the current UI** | Implemented. One C4 set only. |
 | [model/](./model/README.md) | Client structures verified in code | Session, catalog hit, sale, delivery-day row, load sheet, and invoice models. |
 | [flows/](./flows/README.md) | User and application flows verified in code | Login through invoice print. Remaining gaps are listed, not invented. |
