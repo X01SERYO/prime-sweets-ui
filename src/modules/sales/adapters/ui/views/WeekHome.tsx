@@ -18,6 +18,11 @@ interface WeekHomeProps {
 
 type SaleFilter = 'all' | DaySaleStatus;
 
+function formatUnits(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return formatQuantity(rounded, Number.isInteger(rounded) ? 0 : 1);
+}
+
 const STATUS_KEY: Record<DaySaleStatus, MessageKey> = {
   DRAFT: 'statusDraft',
   CONFIRMED: 'statusConfirmed',
@@ -173,7 +178,7 @@ export function WeekHome({ listSales }: WeekHomeProps) {
               <ClipboardList aria-hidden="true" strokeWidth={2} />
               <span>
                 {t('loadSheet')}
-                <small>{confirmedUnits ? t('unitsToLoad').replace('{count}', formatQuantity(confirmedUnits, 1)) : t('nothingToLoad')}</small>
+                <small>{confirmedUnits ? t('unitsToLoad').replace('{count}', formatUnits(confirmedUnits)) : t('nothingToLoad')}</small>
               </span>
             </Link>
           </div>
@@ -204,7 +209,7 @@ function SaleRow({ sale, deliveryDate }: { sale: DaySaleModel; deliveryDate: str
         <div className="wholesale-who">{sale.customerName}</div>
         <div className="wholesale-meta">
           <span className={`wholesale-status is-${sale.status.toLowerCase()}`}>{t(STATUS_KEY[sale.status])}</span>
-          {t('saleSummary').replace('{products}', String(sale.productCount)).replace('{units}', String(sale.quantity))}
+          {t('saleSummary').replace('{products}', String(sale.productCount)).replace('{units}', formatUnits(sale.quantity))}
         </div>
       </div>
       <div className="wholesale-amount">{formatCurrency(sale.total)}</div>
