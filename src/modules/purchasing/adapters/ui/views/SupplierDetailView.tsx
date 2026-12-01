@@ -375,10 +375,11 @@ function initialDrafts(products: SupplierProduct[], editing: boolean): Record<st
           quantity: editing && product.lastQuantity != null ? String(product.lastQuantity) : '0'
         }]];
       }
+      const onThisOrder = product.lastQuantity != null;
       return [product.productId, items.map(item => ({
         key: `${product.productId}:${item.itemName}`,
         detail: flavorName(product, item.itemName),
-        quantity: editing && item.lastQuantity != null ? String(item.lastQuantity) : '0'
+        quantity: editing && onThisOrder && item.lastQuantity != null ? String(item.lastQuantity) : '0'
       }))];
     })
   );

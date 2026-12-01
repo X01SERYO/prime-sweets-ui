@@ -39,7 +39,7 @@ Line cost and order total before save are pure functions in `domain/` (integer q
 |---|---|
 | `/purchasing` | Supplier list. Create, and rename on the same row as the name. |
 | `/purchasing/:supplierId` | New order. Reference column is the latest order. Entry column is empty and dated today. |
-| `/purchasing/:supplierId?order=:orderId` | Edit the latest order. Reference column is the previous order. Entry column is that order's quantity. |
+| `/purchasing/:supplierId?order=:orderId` | Edit the latest order. Reference column is the previous order. Entry column is that order's quantity. A product left at zero stays `0` and is not sent on save. |
 
 `/purchasing/:supplierId/order` and `/purchasing/orders/:orderId` are still registered. The list does not open them.
 
