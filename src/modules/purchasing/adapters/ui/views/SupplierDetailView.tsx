@@ -131,7 +131,8 @@ export function SupplierDetailView({
         const existing = current[productId] ?? [];
         const untouched = existing.length === 1 && existing[0].detail.trim() === '' && Number(existing[0].quantity) === 0;
         const lines = untouched ? [] : existing;
-        const same = lines.find(line => line.detail.trim().toLocaleLowerCase('es-CO') === detail.trim().toLocaleLowerCase('es-CO'));
+        const flavor = sentence(detail);
+        const same = lines.find(line => line.detail.trim().toLocaleLowerCase('es-CO') === flavor.toLocaleLowerCase('es-CO'));
         if (same) {
           return {
             ...current,
@@ -140,7 +141,7 @@ export function SupplierDetailView({
             )
           };
         }
-        return { ...current, [productId]: [...lines, { key: crypto.randomUUID(), detail: detail.trim(), quantity: String(quantity) }] };
+        return { ...current, [productId]: [...lines, { key: crypto.randomUUID(), detail: flavor, quantity: String(quantity) }] };
       });
       setPending(null);
     };

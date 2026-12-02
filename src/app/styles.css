@@ -2670,20 +2670,30 @@ dialog.invoice-preview-modal {
   margin: 1mm 0;
 }
 
+.invoice-head {
+  position: relative;
+}
+
 .invoice-void-mark {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 1;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin: 0;
-  transform: translate(-50%, -50%) rotate(-35deg);
-  font-family: Fraunces, serif;
-  font-size: clamp(2.6rem, 9vw, 4.5rem);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  white-space: nowrap;
-  color: rgba(180, 40, 20, 0.34);
   pointer-events: none;
+}
+
+.invoice-void-mark span {
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(2.8rem, 10vw, 4.2rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  color: rgba(198, 24, 16, 0.42);
+  transform: rotate(-32deg);
 }
 
 .invoice-logo {

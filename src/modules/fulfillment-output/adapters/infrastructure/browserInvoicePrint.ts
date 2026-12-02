@@ -43,7 +43,8 @@ const SHEET_CSS = `
   th .qty { text-align: left; }
   .total { display: flex; justify-content: flex-end; gap: 4mm; margin: 4mm 0 0; font-size: 13px; }
   .invoice-sheet .legal { margin: 16mm 0 0; font-size: 8px; font-weight: 400; line-height: 1.3; }
-  .invoice-sheet .void-mark { position: absolute; top: 42%; left: 0; right: 0; margin: 0; text-align: center; font-size: 22px; font-weight: 700; letter-spacing: 1px; color: rgba(180, 40, 20, 0.35); transform: rotate(-18deg); }
+  .invoice-head { position: relative; }
+  .invoice-sheet .void-mark { position: absolute; top: 50%; left: 0; right: 0; margin: 0; text-align: center; font-size: 26px; font-weight: 700; letter-spacing: 1px; color: rgba(198, 24, 16, 0.42); transform: translateY(-50%) rotate(-24deg); }
 `;
 
 function escapeHtml(value: string): string {
@@ -87,9 +88,8 @@ function sheet(document: InvoiceDocumentModel): string {
   const logo = document.logo ? `<img class="logo" alt="" src="${escapeHtml(document.logo)}" />` : '';
   const voided = document.voided ? '<p class="void-mark">ANULADA</p>' : '';
   return `<article class="invoice-sheet">
-    ${voided}
     ${logo}
-    <p class="name center b">${escapeHtml(document.companyName)}</p>
+    <div class="invoice-head">${voided}<p class="name center b">${escapeHtml(document.companyName)}</p>
     <p class="line center b">NIT ${escapeHtml(document.companyNit)}</p>
     <p class="line small center">${escapeHtml(document.city)}, ${escapeHtml(document.country)}</p>
     <p class="line small center"><span class="b">Teléfono:</span> ${escapeHtml(document.telephone)}</p>
@@ -102,7 +102,7 @@ function sheet(document: InvoiceDocumentModel): string {
     <p class="line small center b">No ${escapeHtml(document.invoiceNumber)}</p>
     <p class="line small center"><span class="b">Fecha:</span> ${escapeHtml(saleDay(document.saleDate))}</p>
     <p class="line small center"><span class="b">Método de pago:</span> Efectivo</p>
-    <p class="line small center"><span class="b">Fecha de entrega:</span> ${escapeHtml(businessDay(document.deliveryDate))}</p>
+    <p class="line small center"><span class="b">Fecha de entrega:</span> ${escapeHtml(businessDay(document.deliveryDate))}</p></div>
     <table>
       <colgroup><col class="col-qty" /><col class="col-product" /><col class="col-money" /><col class="col-money" /></colgroup>
       <thead><tr><th><span class="qty">CANT</span></th><th>PRODUCTO</th><th>V/UND</th><th>V/TOTAL</th></tr></thead>

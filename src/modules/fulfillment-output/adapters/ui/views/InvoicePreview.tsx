@@ -95,9 +95,14 @@ export function InvoicePreview({ saleId, generateInvoice, printInvoices, onClose
         {printing.error ? <StatusMessage tone="error">{t(printing.error)}</StatusMessage> : null}
         {document ? (
           <article className="invoice-sheet">
-            {document.voided ? <p className="invoice-void-mark">ANULADA</p> : null}
             {document.logo ? <img className="invoice-logo" alt="" src={document.logo} /> : null}
-            <p className="invoice-name">{document.companyName}</p>
+            <div className="invoice-head">
+              {document.voided ? (
+                <p className="invoice-void-mark">
+                  <span>ANULADA</span>
+                </p>
+              ) : null}
+              <p className="invoice-name">{document.companyName}</p>
             <p className="b">NIT {document.companyNit}</p>
             <p className="small">
               {document.city}, {document.country}
@@ -115,16 +120,17 @@ export function InvoicePreview({ saleId, generateInvoice, printInvoices, onClose
             <p className="b">{document.customerName}</p>
             <hr />
             <p className="b small">Factura</p>
-            <p className="b small">No {document.invoiceNumber}</p>
+            <p className="b small">No {document.invoiceNumber || '—'}</p>
             <p className="small">
               <b>Fecha:</b> {saleDay(document.saleDate)}
             </p>
             <p className="small">
               <b>Método de pago:</b> Efectivo
             </p>
-            <p className="small">
-              <b>Fecha de entrega:</b> {businessDay(document.deliveryDate)}
-            </p>
+              <p className="small">
+                <b>Fecha de entrega:</b> {businessDay(document.deliveryDate)}
+              </p>
+            </div>
             <table>
               <colgroup>
                 <col className="col-qty" />
