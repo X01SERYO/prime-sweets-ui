@@ -31,6 +31,7 @@ import { ListDraftSalesUseCase } from '@/modules/sales/application/use-cases/lis
 import { RemoveSaleItemUseCase } from '@/modules/sales/application/use-cases/removeSaleItem.useCase';
 import { UpdateSaleItemNameUseCase } from '@/modules/sales/application/use-cases/updateSaleItemName.useCase';
 import { UpdateSaleItemQuantityUseCase } from '@/modules/sales/application/use-cases/updateSaleItemQuantity.useCase';
+import { DeleteSaleUseCase } from '@/modules/sales/application/use-cases/deleteSale.useCase';
 import { VoidSaleUseCase } from '@/modules/sales/application/use-cases/voidSale.useCase';
 import { BrowserInvoicePrint } from '@/modules/fulfillment-output/adapters/infrastructure/browserInvoicePrint';
 import { HttpInvoiceQuery } from '@/modules/fulfillment-output/adapters/infrastructure/httpInvoiceQuery';
@@ -92,6 +93,7 @@ export interface AppContainer {
   confirmSale: ConfirmSaleUseCase;
   reopenSale: ReopenSaleUseCase;
   voidSale: VoidSaleUseCase;
+  deleteSale: DeleteSaleUseCase;
   listLoadSheet: ListLoadSheetUseCase;
   listInvoices: ListInvoicesUseCase;
   generateInvoice: GenerateInvoiceUseCase;
@@ -152,6 +154,7 @@ export function createAppContainer(): AppContainer {
     confirmSale: new ConfirmSaleUseCase(new HttpSale(http)),
     reopenSale: new ReopenSaleUseCase(new HttpSale(http)),
     voidSale: new VoidSaleUseCase(new HttpSale(http)),
+    deleteSale: new DeleteSaleUseCase(new HttpSale(http)),
     listLoadSheet: new ListLoadSheetUseCase(new HttpLoadSheetQuery(http)),
     listInvoices: new ListInvoicesUseCase(new HttpInvoiceQuery(http)),
     generateInvoice: new GenerateInvoiceUseCase(new HttpInvoiceQuery(http)),

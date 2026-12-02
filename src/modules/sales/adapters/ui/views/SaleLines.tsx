@@ -2,6 +2,7 @@ import { Check, ChevronRight, Pencil, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import type { SaleItemModel, SaleModel } from '@/modules/sales/domain/models/sale';
 import { addedSaleLineName, composeSaleLineName, groupSaleItems, previewLineTotal } from '@/modules/sales/domain/saleLineName';
+import { saleErrorKey } from '@/modules/sales/adapters/ui/hooks/saleErrorKey';
 import { canConfirmSale, canEditSaleLines, canRenameSaleLine, canReopenSale } from '@/modules/sales/domain/saleStatus';
 import { formatCurrency } from '@/shared/domain/money';
 import type { MessageKey } from '@/shared/i18n/messages';
@@ -27,6 +28,7 @@ interface SaleLinesProps {
   confirmError: MessageKey | null;
   onConfirm: (sale?: SaleModel) => void;
   onReopen?: () => void;
+  onDeleteDraft?: () => Promise<void>;
   pending: PendingLine | null;
   onAcceptPending: (name: string, quantity: number) => Promise<SaleModel | null>;
   onCancelPending: () => void;
@@ -49,6 +51,7 @@ export function SaleLines({
   confirmError,
   onConfirm,
   onReopen,
+  onDeleteDraft,
   pending,
   onAcceptPending,
   onCancelPending,
@@ -65,6 +68,9 @@ export function SaleLines({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<MessageKey | null>(null);
   const editable = sale ? canEditSaleLines(sale.status) : false;
   const nested = Boolean(
     sale && groupSaleItems(sale.items).some(group => group.length > 1 || group.some(item => addedSaleLineName(item.catalogName, item.itemName)))
@@ -232,11 +238,16 @@ export function SaleLines({
                 {t('editSale')}
               </button>
             ) : null}
+            {canEditSaleLines(sale.status) && onDeleteDraft ? (
+              <button className="btn btn-secondary" type="button" disabled={busy || deleting} onClick={() => setPendingDelete(true)}>
+                {t('deleteSale')}
+              </button>
+            ) : null}
             {canConfirmSale(sale.status) ? (
               <button
                 className="btn"
                 type="button"
-                disabled={busy || confirming || (canConfirmSale(sale.status) && sale.items.length === 0)}
+                disabled={busy || confirming || sale.items.length === 0}
                 onClick={() => {
                   if (editing) {
                     onEditBlocked();
@@ -250,6 +261,30 @@ export function SaleLines({
             ) : null}
           </div>
         </div>
+      ) : null}
+      {pendingDelete && onDeleteDraft ? (
+        <ConfirmDialog
+          title={t('confirmDeleteSale')}
+          confirmLabel={deleting ? t('deletingSale') : t('confirmAction')}
+          cancelLabel={t('cancelAction')}
+          busy={deleting}
+          error={deleteError ? t(deleteError) : null}
+          onConfirm={() => {
+            setDeleting(true);
+            setDeleteError(null);
+            void onDeleteDraft()
+              .catch((caught: unknown) => {
+                setDeleteError(saleErrorKey(caught, 'saleDeleteFailed'));
+              })
+              .finally(() => setDeleting(false));
+          }}
+          onCancel={() => {
+            if (!deleting) {
+              setPendingDelete(false);
+              setDeleteError(null);
+            }
+          }}
+        />
       ) : null}
     </section>
   );

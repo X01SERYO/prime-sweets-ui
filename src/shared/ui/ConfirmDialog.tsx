@@ -24,7 +24,6 @@ export function ConfirmDialog({
   busy = false,
   error = null,
   confirmClassName = 'btn',
-  alignEnd = false,
   onConfirm,
   onCancel
 }: ConfirmDialogProps) {
@@ -69,20 +68,13 @@ export function ConfirmDialog({
       {message ? <p>{message}</p> : null}
       {children}
       {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
-      <div className={alignEnd ? 'modal-actions modal-actions-end' : 'modal-actions'}>
-        {alignEnd ? (
-          <button className="btn btn-secondary" type="button" disabled={busy} onClick={onCancel}>
-            {cancelLabel}
-          </button>
-        ) : null}
+      <div className="modal-actions modal-actions-end">
+        <button className="btn btn-secondary" type="button" disabled={busy} onClick={onCancel}>
+          {cancelLabel}
+        </button>
         <button className={confirmClassName} type="button" disabled={busy} onClick={onConfirm}>
           {confirmLabel}
         </button>
-        {alignEnd ? null : (
-          <button className="btn btn-secondary" type="button" disabled={busy} onClick={onCancel}>
-            {cancelLabel}
-          </button>
-        )}
       </div>
       </div>
     </dialog>

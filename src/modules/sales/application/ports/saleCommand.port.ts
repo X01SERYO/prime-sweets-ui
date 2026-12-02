@@ -11,4 +11,5 @@ export interface SaleCommandPort {
   confirm(saleId: string): Promise<SaleModel>;
   reopen(saleId: string): Promise<SaleModel>;
   void(saleId: string): Promise<SaleModel>;
+  remove(saleId: string): Promise<void>;
 }

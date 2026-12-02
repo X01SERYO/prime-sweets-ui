@@ -6,6 +6,7 @@ import { DeliveryDateOutOfRangeError } from '@/modules/sales/domain/errors/deliv
 import { DeliveryDateRequiredError } from '@/modules/sales/domain/errors/deliveryDateRequired.error';
 import { SaleOutsideEditWindowError } from '@/modules/sales/domain/errors/saleOutsideEditWindow.error';
 import { SaleAlreadyVoidedError } from '@/modules/sales/domain/errors/saleAlreadyVoided.error';
+import { SaleNotDraftError } from '@/modules/sales/domain/errors/saleNotDraft.error';
 import { SaleCannotBeModifiedError } from '@/modules/sales/domain/errors/saleCannotBeModified.error';
 import { SaleDayClosedError } from '@/modules/sales/domain/errors/saleDayClosed.error';
 import { SaleInvalidError } from '@/modules/sales/domain/errors/saleInvalid.error';
@@ -24,6 +25,7 @@ function mapSaleError(error: unknown): never {
     error instanceof SaleDayClosedError ||
     error instanceof SaleMustContainItemsError ||
     error instanceof SaleAlreadyVoidedError ||
+    error instanceof SaleNotDraftError ||
     error instanceof SaleCannotBeModifiedError ||
     error instanceof SaleOutsideEditWindowError ||
     error instanceof DeliveryDateRequiredError ||
@@ -37,6 +39,9 @@ function mapSaleError(error: unknown): never {
   }
   if (error instanceof HttpRequestError && error.code === 'SALE_MUST_CONTAIN_ITEMS') {
     throw new SaleMustContainItemsError();
+  }
+  if (error instanceof HttpRequestError && error.code === 'SALE_NOT_DRAFT') {
+    throw new SaleNotDraftError();
   }
   if (error instanceof HttpRequestError && error.code === 'SALE_ALREADY_VOIDED') {
     throw new SaleAlreadyVoidedError();
@@ -159,6 +164,17 @@ export class HttpSale implements SaleCommandPort, SaleQueryPort {
         `/sales/${encodeURIComponent(saleId)}/items/${encodeURIComponent(itemId)}`
       );
       return toSaleEnvelope(body);
+    } catch (error) {
+      mapSaleError(error);
+    }
+  }
+
+  async remove(saleId: string): Promise<void> {
+    try {
+      const body = await this.http.delete<Envelope>(`/sales/${encodeURIComponent(saleId)}`);
+      if (!body || body.success !== true) {
+        throw new SaleInvalidError();
+      }
     } catch (error) {
       mapSaleError(error);
     }

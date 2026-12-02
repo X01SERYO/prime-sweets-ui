@@ -77,6 +77,7 @@ function DeliverySalesPage({ container }: { container: AppContainer }) {
       deliveryDate={params.get('deliveryDate') ?? undefined}
       listDeliverySales={container.listDeliverySales}
       voidSale={container.voidSale}
+      deleteSale={container.deleteSale}
       printInvoices={container.printInvoices}
       generateInvoice={container.generateInvoice}
     />
@@ -244,6 +245,15 @@ function SaleSearch({ container }: { container: AppContainer }) {
         busy={lines.busy || confirmation.confirming}
         confirming={confirmation.confirming}
         confirmError={confirmation.error}
+        onDeleteDraft={async () => {
+          const current = draft.sale;
+          if (!current) {
+            return;
+          }
+          await container.deleteSale.execute(current.id);
+          allowLeave.current = true;
+          navigate(current.deliveryDate ? `/?deliveryDate=${encodeURIComponent(current.deliveryDate)}` : '/');
+        }}
         onReopen={() => {
           const current = draft.sale;
           if (!current) {

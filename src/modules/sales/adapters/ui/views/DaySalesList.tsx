@@ -1,13 +1,15 @@
-import { Ban, ChevronLeft, ChevronRight, Eye, Printer, Receipt, Search } from 'lucide-react';
+import { Ban, ChevronLeft, ChevronRight, Eye, Printer, Receipt, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { usePrintInvoices } from '@/modules/fulfillment-output/adapters/ui/hooks/usePrintInvoices';
 import { InvoicePreview } from '@/modules/fulfillment-output/adapters/ui/views/InvoicePreview';
 import type { GenerateInvoiceUseCase } from '@/modules/fulfillment-output/application/use-cases/generateInvoice.useCase';
 import type { PrintInvoicesUseCase } from '@/modules/fulfillment-output/application/use-cases/printInvoices.useCase';
+import { saleErrorKey } from '@/modules/sales/adapters/ui/hooks/saleErrorKey';
 import { useDeliverySales } from '@/modules/sales/adapters/ui/hooks/useDeliverySales';
 import { useVoidListedSale } from '@/modules/sales/adapters/ui/hooks/useVoidListedSale';
 import type { ListSalesByDeliveryDateUseCase } from '@/modules/sales/application/use-cases/listSalesByDeliveryDate.useCase';
+import type { DeleteSaleUseCase } from '@/modules/sales/application/use-cases/deleteSale.useCase';
 import type { VoidSaleUseCase } from '@/modules/sales/application/use-cases/voidSale.useCase';
 import { addBusinessDays, businessToday } from '@/modules/sales/domain/deliveryDays';
 import type { DaySaleModel, DaySaleStatus } from '@/modules/sales/domain/models/daySale';
@@ -56,11 +58,12 @@ interface DaySalesListProps {
   deliveryDate?: string;
   listDeliverySales: ListSalesByDeliveryDateUseCase;
   voidSale: VoidSaleUseCase;
+  deleteSale: DeleteSaleUseCase;
   printInvoices: PrintInvoicesUseCase;
   generateInvoice: GenerateInvoiceUseCase;
 }
 
-export function DaySalesList({ deliveryDate, listDeliverySales, voidSale, printInvoices, generateInvoice }: DaySalesListProps) {
+export function DaySalesList({ deliveryDate, listDeliverySales, voidSale, deleteSale, printInvoices, generateInvoice }: DaySalesListProps) {
   const { t, locale } = useLocale();
   const [, setParams] = useSearchParams();
   const today = businessToday();
@@ -68,6 +71,9 @@ export function DaySalesList({ deliveryDate, listDeliverySales, voidSale, printI
   const voiding = useVoidListedSale(voidSale, listed.reload);
   const printing = usePrintInvoices(printInvoices);
   const [pendingVoidId, setPendingVoidId] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<MessageKey | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [query, setQuery] = useState('');
@@ -277,6 +283,9 @@ export function DaySalesList({ deliveryDate, listDeliverySales, voidSale, printI
                   voidingId={voiding.voidingId}
                   pendingVoidId={pendingVoidId}
                   onVoid={setPendingVoidId}
+                  onDelete={setPendingDeleteId}
+                  deletingId={deletingId}
+                  pendingDeleteId={pendingDeleteId}
                   onPreview={setPreviewId}
                 />
                 </span>
@@ -320,6 +329,34 @@ export function DaySalesList({ deliveryDate, listDeliverySales, voidSale, printI
           onCancel={() => setPendingVoidId(null)}
         />
       ) : null}
+      {pendingDeleteId ? (
+        <ConfirmDialog
+          title={t('confirmDeleteSale')}
+          confirmLabel={deletingId === pendingDeleteId ? t('deletingSale') : t('confirmAction')}
+          cancelLabel={t('cancelAction')}
+          busy={deletingId === pendingDeleteId}
+          error={deleteError ? t(deleteError) : null}
+          onConfirm={() => {
+            const saleId = pendingDeleteId;
+            setDeletingId(saleId);
+            setDeleteError(null);
+            void deleteSale
+              .execute(saleId)
+              .then(() => {
+                setPendingDeleteId(null);
+                listed.reload();
+              })
+              .catch((caught: unknown) => {
+                setDeleteError(saleErrorKey(caught, 'saleDeleteFailed'));
+              })
+              .finally(() => setDeletingId(null));
+          }}
+          onCancel={() => {
+            setPendingDeleteId(null);
+            setDeleteError(null);
+          }}
+        />
+      ) : null}
     </section>
   );
 }
@@ -329,52 +366,63 @@ function SaleAction({
   voidingId,
   pendingVoidId,
   onVoid,
+  onDelete,
+  deletingId,
+  pendingDeleteId,
   onPreview
 }: {
   sale: DaySaleModel;
   voidingId: string | null;
   pendingVoidId: string | null;
   onVoid: (saleId: string) => void;
+  onDelete: (saleId: string) => void;
+  deletingId: string | null;
+  pendingDeleteId: string | null;
   onPreview: (saleId: string) => void;
 }) {
   const { t } = useLocale();
-  const preview =
-    canPreviewInvoice(sale.status) || sale.status === 'VOIDED' ? (
-      <button className="dl-ab dl-pv" type="button" aria-label={t('invoicePreview')} onClick={() => onPreview(sale.id)}>
-        <Receipt aria-hidden="true" strokeWidth={1.8} />
-      </button>
-    ) : (
-      <span />
-    );
-  const view =
-    sale.status === 'CONFIRMED' ? (
-      <Link className="dl-ab dl-vw" to={`/sales?saleId=${encodeURIComponent(sale.id)}`} aria-label={t('viewSale')}>
-        <Eye aria-hidden="true" strokeWidth={1.8} />
-        <span className="dl-lb">{t('viewSale')}</span>
-      </Link>
-    ) : (
-      <span />
-    );
-  const voidAction = canVoidSale(sale.status) ? (
-    <button
-      className="dl-ab dl-cn"
-      type="button"
-      aria-label={t('voidSale')}
-      disabled={voidingId !== null || pendingVoidId === sale.id}
-      onClick={() => onVoid(sale.id)}
-    >
-      <Ban aria-hidden="true" strokeWidth={1.8} />
-      <span className="dl-lb">{t('voidSale')}</span>
-    </button>
-  ) : (
-    <span />
-  );
+  const canPreview = canPreviewInvoice(sale.status) || sale.status === 'VOIDED';
+  const canView = sale.status === 'CONFIRMED' || sale.status === 'DRAFT';
+  const removeVoided = sale.status === 'VOIDED';
 
   return (
     <>
-      {preview}
-      {view}
-      {voidAction}
+      <button className="dl-ab dl-pv" type="button" aria-label={t('invoicePreview')} disabled={!canPreview} onClick={() => onPreview(sale.id)}>
+        <Receipt aria-hidden="true" strokeWidth={1.8} />
+      </button>
+      {canView ? (
+        <Link className="dl-ab dl-vw" to={`/sales?saleId=${encodeURIComponent(sale.id)}`} aria-label={t('viewSale')}>
+          <Eye aria-hidden="true" strokeWidth={1.8} />
+          <span className="dl-lb">{t('viewSale')}</span>
+        </Link>
+      ) : (
+        <button className="dl-ab dl-vw" type="button" aria-label={t('viewSale')} disabled>
+          <Eye aria-hidden="true" strokeWidth={1.8} />
+        </button>
+      )}
+      {removeVoided ? (
+        <button
+          className="dl-ab dl-cn"
+          type="button"
+          aria-label={t('deleteSale')}
+          disabled={deletingId !== null || pendingDeleteId === sale.id}
+          onClick={() => onDelete(sale.id)}
+        >
+          <Trash2 aria-hidden="true" strokeWidth={1.8} />
+          <span className="dl-lb">{t('deleteSale')}</span>
+        </button>
+      ) : (
+        <button
+          className="dl-ab dl-cn"
+          type="button"
+          aria-label={t('voidSale')}
+          disabled={!canVoidSale(sale.status) || voidingId !== null || pendingVoidId === sale.id}
+          onClick={() => onVoid(sale.id)}
+        >
+          <Ban aria-hidden="true" strokeWidth={1.8} />
+          <span className="dl-lb">{t('voidSale')}</span>
+        </button>
+      )}
     </>
   );
 }
