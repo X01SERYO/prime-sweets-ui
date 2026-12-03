@@ -176,6 +176,7 @@ test('the supplier list creates, renames, and reports a failed load', async () =
           if (name.toLocaleUpperCase('es-CO') === 'MALO') throw new PurchaseInvalidError('SUPPLIER_NAME_TAKEN');
         }
       }}
+      getPurchaseOrder={{ execute: async () => { throw new Error('unused'); } }}
     />
   );
   await screen.findByText('Andina');

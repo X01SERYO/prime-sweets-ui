@@ -1,14 +1,17 @@
-import { Check, Pencil, Plus, Search } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Check, Pencil, Plus, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type {
   CreateSupplierUseCase,
+  GetPurchaseOrderUseCase,
   ListSuppliersUseCase,
   RenameSupplierUseCase
 } from '@/modules/purchasing/application/use-cases/purchasing.useCases';
 import { PurchaseInvalidError } from '@/modules/purchasing/domain/errors/purchaseInvalid.error';
+import type { PurchaseOrder } from '@/modules/purchasing/domain/models/purchaseOrder';
 import type { SupplierListItem } from '@/modules/purchasing/domain/models/supplier';
 import { useLocale } from '@/shared/i18n/useLocale';
+import { AppToast } from '@/shared/ui/AppToast';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import './purchaseSheet.css';
 
@@ -16,9 +19,10 @@ interface SupplierListViewProps {
   listSuppliers: ListSuppliersUseCase;
   createSupplier: CreateSupplierUseCase;
   renameSupplier: RenameSupplierUseCase;
+  getPurchaseOrder: GetPurchaseOrderUseCase;
 }
 
-export function SupplierListView({ listSuppliers, createSupplier, renameSupplier }: SupplierListViewProps) {
+export function SupplierListView({ listSuppliers, createSupplier, renameSupplier, getPurchaseOrder }: SupplierListViewProps) {
   const { t } = useLocale();
   const navigate = useNavigate();
   const [items, setItems] = useState<SupplierListItem[]>([]);
@@ -28,6 +32,7 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [textSupplier, setTextSupplier] = useState<SupplierListItem | null>(null);
 
   useEffect(() => {
     void listSuppliers.execute().then(setItems).catch(caught => setError(messageOf(caught, t('purchaseFailed'))));
@@ -41,7 +46,7 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
     });
   }, [items, query]);
 
-  async function onCreate(event: FormEvent) {
+  async function onCreate(event: SubmitEvent) {
     event.preventDefault();
     setError(null);
     try {
@@ -187,6 +192,9 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
                 </span>
               </span>
               <span className="supplier-row-actions">
+                <button className="btn btn-secondary" type="button" onClick={() => setTextSupplier(item)}>
+                  {t('copyOrderText')}
+                </button>
                 {item.latestOrderId ? (
                   <Link className="btn btn-secondary" to={`/purchasing/${item.id}?order=${item.latestOrderId}`}>
                     {t('editLastOrder')}
@@ -205,8 +213,157 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
           );
         })}
       </ul>
+      {textSupplier ? (
+        <OrderTextDialog supplier={textSupplier} getPurchaseOrder={getPurchaseOrder} onClose={() => setTextSupplier(null)} />
+      ) : null}
     </section>
   );
+}
+
+function OrderTextDialog({
+  supplier,
+  getPurchaseOrder,
+  onClose
+}: {
+  supplier: SupplierListItem;
+  getPurchaseOrder: GetPurchaseOrderUseCase;
+  onClose: () => void;
+}) {
+  const { t, locale } = useLocale();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [lines, setLines] = useState<{ quantity: string; name: string }[]>([]);
+  const [orderDate, setOrderDate] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!supplier.latestOrderId) return;
+    void getPurchaseOrder.execute(supplier.latestOrderId).then(order => {
+      setLines(order.hasLines ? orderLines(order) : []);
+      setOrderDate(order.createdAt);
+    });
+  }, [getPurchaseOrder, supplier.latestOrderId]);
+
+  const empty = lines.length === 0;
+  const lineCount = lines.length;
+  const unitTotal = lines.reduce((sum, line) => sum + Number(line.quantity.replace(',', '.')), 0);
+  const unitLabel = Number.isInteger(unitTotal) ? String(unitTotal) : String(unitTotal).replace('.', ',');
+  const orderDay = orderDate ? formatOrderDay(orderDate, locale) : '';
+  const orderHeading = t('orderTitle').replace('{supplier}', supplier.name).replace('{date}', orderDay).replace(/\s+$/, '');
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="modal order-text-modal"
+      onCancel={event => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={event => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="modal-panel">
+        <div className="modal-toolbar">
+          <h2>{t('orderTitle').replace('{supplier}', supplier.name).replace('{date}', '').replace(/\s+$/, '')}</h2>
+          <div className="order-text-side">
+            {orderDay ? <p className="order-text-date">{orderDay}</p> : null}
+            <button className="modal-x" type="button" aria-label={t('close')} onClick={onClose}>
+              <X aria-hidden="true" strokeWidth={2.2} />
+            </button>
+          </div>
+        </div>
+        <div className={empty ? 'order-text-sheet is-empty' : 'order-text-sheet'} aria-readonly="true">
+          {empty ? (
+            <p>{t('noOrderRegistered')}</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>{t('orderTextColumns').split(' - ')[0]}</th>
+                  <th>{t('orderTextColumns').split(' - ')[1]}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map(line => (
+                  <tr key={`${line.quantity}-${line.name}`}>
+                    <td>{line.quantity}</td>
+                    <td>{line.name}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        {lineCount > 0 ? (
+          <p className="order-text-count">
+            {unitTotal === 1 ? t('orderUnitCountOne') : t('orderUnitCount').replace('{count}', unitLabel)}
+            {' · '}
+            {lineCount === 1 ? t('orderProductCountOne') : t('orderProductCount').replace('{count}', String(lineCount))}
+          </p>
+        ) : null}
+        <div className="modal-actions modal-actions-end">
+          <button
+            className="btn"
+            type="button"
+            disabled={empty}
+            onClick={() => {
+              void navigator.clipboard
+                .writeText(`${orderHeading}\n\n${lines.map(line => `${line.quantity}  -  ${line.name}`).join('\n')}`)
+                .then(() => setCopied(true));
+            }}
+          >
+            {t('copyOrderText')}
+          </button>
+        </div>
+      </div>
+      {copied ? <CopyNotice message={t('orderTextCopied')} onDone={() => setCopied(false)} /> : null}
+    </dialog>
+  );
+}
+
+function CopyNotice({ message, onDone }: { message: string; onDone: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = ref.current;
+    node?.showPopover();
+    return () => {
+      if (node?.matches(':popover-open')) node.hidePopover();
+    };
+  }, []);
+
+  return (
+    <div ref={ref} popover="manual" className="order-copy-popover">
+      <AppToast tone="success" message={message} durationMs={2800} onDone={onDone} />
+    </div>
+  );
+}
+
+function formatOrderDay(value: string, locale: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value.slice(0, 10);
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'es-CO', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'America/Bogota'
+  }).format(date);
+}
+
+function orderLines(order: PurchaseOrder): { quantity: string; name: string }[] {
+  return order.lines.map(line => ({
+    quantity: Number.isInteger(line.quantity) ? String(line.quantity) : String(line.quantity).replace('.', ','),
+    name: line.itemName
+  }));
 }
 
 function initials(name: string): string {

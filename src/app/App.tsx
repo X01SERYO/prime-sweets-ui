@@ -432,6 +432,7 @@ export function App({ container }: AppProps) {
                 listSuppliers={container.listSuppliers}
                 createSupplier={container.createSupplier}
                 renameSupplier={container.renameSupplier}
+                getPurchaseOrder={container.getPurchaseOrder}
               />
             }
           />
