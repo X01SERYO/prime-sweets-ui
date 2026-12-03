@@ -383,7 +383,7 @@ function SaleAction({
   const { t } = useLocale();
   const canPreview = canPreviewInvoice(sale.status) || sale.status === 'VOIDED';
   const canView = sale.status === 'CONFIRMED' || sale.status === 'DRAFT';
-  const removeVoided = sale.status === 'VOIDED';
+  const removeDraft = sale.status === 'DRAFT';
 
   return (
     <>
@@ -400,7 +400,7 @@ function SaleAction({
           <Eye aria-hidden="true" strokeWidth={1.8} />
         </button>
       )}
-      {removeVoided ? (
+      {removeDraft ? (
         <button
           className="dl-ab dl-cn"
           type="button"
