@@ -32,10 +32,11 @@ In the product-search hook, remember `{ filter, scrollTop }` (or the selected pr
 
 ## 3. Duplicate customer
 
-On create, if the API returns the existing customer id for a normalized-name match, open a dialog:
+On create, if the API returns `409` `CUSTOMER_NAME_EXISTS` and the existing customer id (SPEC-006 §11), open a dialog:
 
-- Create anyway → retry with an explicit confirm flag the API SPEC defines.
+- Create anyway → retry the same body with `confirmSameName: true`.
 - Update existing → navigate to that customer with the typed fields filled and not yet saved.
+- A document collision is not this dialog. Show the API error.
 
 Dialog uses the existing `ConfirmDialog` pattern if it can hold two actions; otherwise a small modal in the customers module. Both layouts at the three widths.
 
@@ -61,11 +62,10 @@ Shared component under `src/shared/ui/`. The HTTP adapter increments a counter a
 
 Adapter next to `browserInvoicePrint`: same markup as print, drawn to a canvas or equivalent, PNG blob.
 
-- If `navigator.share` and `canShare({ files })` → share sheet, button label from i18n.
-- Else copy `ClipboardItem`. Success message: "Imagen copiada, péguela en el chat".
-- On failure → download `factura-{number}.png`.
+- Under 40 rem, when `navigator.share` and `canShare({ files })` → share sheet. Button label from i18n.
+- Otherwise download a PNG named with the date and time (`YYYYMMDD-HHMMSS`), not `factura-{number}`.
 
-Hide the control when print is disabled (voided, or any other case print already hides). A confirmed preview and its image include only the diagonal `BORRADOR - SUJETO A CAMBIOS` in gray or orange. A draft sale has no preview. No footer line.
+Hide the control when print is disabled (voided or draft). The confirmed image adds the gray diagonal `BORRADOR - SUJETO A CAMBIOS` inside the invoice head. The preview and the printed ticket do not. A draft sale has no preview. No footer line. The number printed on the sheet is the API value (SPEC-006 §10).
 
 ## 8. Modes
 
