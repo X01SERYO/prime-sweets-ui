@@ -18,7 +18,7 @@ interface ProductSearchViewProps {
 
 export function ProductSearchView({ searchProducts, onSelect, selecting, outcome, step = 3 }: ProductSearchViewProps) {
   const { t } = useLocale();
-  const { query, setQuery, submit, refine, products, loading, error, searched, canSearch, closeResults, keepQuery, resetQuery } = useProductSearch(searchProducts);
+  const { query, setQuery, submit, refine, products, loading, error, searched, canSearch, closeResults, keepQuery, resetQuery, rememberScroll, scrollFor } = useProductSearch(searchProducts);
   const seenOutcome = useRef<number | null>(null);
   const queryRef = useRef<HTMLInputElement>(null);
 
@@ -72,6 +72,9 @@ export function ProductSearchView({ searchProducts, onSelect, selecting, outcome
           title={t('searchResults')}
           closeLabel={t('closeSearch')}
           onClose={closeResults}
+          onScroll={rememberScroll}
+          scrollTop={scrollFor}
+          restoreScroll={!loading}
           search={
             <form className="modal-search search-row" onSubmit={event => { event.preventDefault(); void submit(query); }}>
               <input
@@ -156,16 +159,31 @@ function SearchResults({
   title,
   closeLabel,
   onClose,
+  onScroll,
+  scrollTop,
+  restoreScroll,
   search,
   children
 }: {
   title: string;
   closeLabel: string;
   onClose: () => void;
+  onScroll: (scrollTop: number) => void;
+  scrollTop: () => number;
+  restoreScroll: boolean;
   search: ReactNode;
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (!node || !restoreScroll) {
+      return;
+    }
+    node.scrollTop = scrollTop();
+  }, [restoreScroll, scrollTop]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -196,7 +214,13 @@ function SearchResults({
         </button>
       </div>
       {search}
-      <div className="modal-scroll">{children}</div>
+      <div
+        ref={scrollRef}
+        className="modal-scroll"
+        onScroll={event => onScroll(event.currentTarget.scrollTop)}
+      >
+        {children}
+      </div>
     </dialog>
   );
 }

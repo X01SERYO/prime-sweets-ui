@@ -12,6 +12,7 @@ export function useProductSearch(searchProducts: SearchProductsUseCase) {
   const [error, setError] = useState<MessageKey | null>(null);
   const [searched, setSearched] = useState(false);
   const openedQuery = useRef('');
+  const place = useRef({ filter: '', scrollTop: 0 });
   const queryRef = useRef(query);
   const requestId = useRef(0);
   const refineTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -32,6 +33,9 @@ export function useProductSearch(searchProducts: SearchProductsUseCase) {
       return;
     }
     const id = ++requestId.current;
+    if (openedQuery.current !== term) {
+      place.current = { filter: term, scrollTop: 0 };
+    }
     openedQuery.current = term;
     setProducts([]);
     setLoading(true);
@@ -87,6 +91,14 @@ export function useProductSearch(searchProducts: SearchProductsUseCase) {
     setQuery(openedQuery.current);
   }, []);
 
+  const rememberScroll = useCallback((scrollTop: number) => {
+    place.current = { filter: openedQuery.current, scrollTop };
+  }, []);
+
+  const scrollFor = useCallback(() => {
+    return place.current.filter === openedQuery.current ? place.current.scrollTop : 0;
+  }, []);
+
   const resetQuery = useCallback(() => {
     if (refineTimer.current) {
       clearTimeout(refineTimer.current);
@@ -99,5 +111,5 @@ export function useProductSearch(searchProducts: SearchProductsUseCase) {
     setError(null);
   }, []);
 
-  return { query, setQuery, submit, refine, products, loading, error, searched, canSearch, closeResults, keepQuery, resetQuery };
+  return { query, setQuery, submit, refine, products, loading, error, searched, canSearch, closeResults, keepQuery, resetQuery, rememberScroll, scrollFor };
 }
