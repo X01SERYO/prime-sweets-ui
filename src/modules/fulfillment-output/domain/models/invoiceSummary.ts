@@ -33,6 +33,7 @@ export interface InvoiceDocumentModel {
   saleDate: string;
   deliveryDate: string;
   voided: boolean;
+  draft?: boolean;
   lines: InvoiceLineModel[];
   subtotal: number;
   total: number;

@@ -65,7 +65,7 @@ Adapter next to `browserInvoicePrint`: same markup as print, drawn to a canvas o
 - Else copy `ClipboardItem`. Success message: "Imagen copiada, péguela en el chat".
 - On failure → download `factura-{number}.png`.
 
-Hide the control when print is disabled (voided, or any other case print already hides). A draft image includes only the diagonal `BORRADOR · SUJETO A CAMBIOS` in gray or orange. No footer line.
+Hide the control when print is disabled (voided, or any other case print already hides). A confirmed preview and its image include only the diagonal `BORRADOR - SUJETO A CAMBIOS` in gray or orange. A draft sale has no preview. No footer line.
 
 ## 8. Modes
 

@@ -1863,6 +1863,29 @@ dialog.pending-modal {
   color: #15803d;
 }
 
+.screen-toast-popover {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  width: max-content;
+  max-width: min(32rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+.screen-toast-popover:not(:popover-open) {
+  display: none;
+}
+
+.screen-toast-popover .app-toast {
+  position: static;
+  right: auto;
+  bottom: auto;
+  max-width: none;
+}
+
 .app-toast {
   position: fixed;
   right: 1rem;
@@ -2749,6 +2772,28 @@ dialog.invoice-preview-modal {
   justify-content: center;
   margin: 0;
   pointer-events: none;
+}
+
+.invoice-draft-mark {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  pointer-events: none;
+}
+
+.invoice-draft-mark span {
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(1.05rem, 3.6vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: rgba(70, 70, 70, 0.32);
+  transform: rotate(-28deg);
 }
 
 .invoice-void-mark span {

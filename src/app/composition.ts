@@ -33,6 +33,7 @@ import { UpdateSaleItemNameUseCase } from '@/modules/sales/application/use-cases
 import { UpdateSaleItemQuantityUseCase } from '@/modules/sales/application/use-cases/updateSaleItemQuantity.useCase';
 import { DeleteSaleUseCase } from '@/modules/sales/application/use-cases/deleteSale.useCase';
 import { VoidSaleUseCase } from '@/modules/sales/application/use-cases/voidSale.useCase';
+import { BrowserInvoiceImage } from '@/modules/fulfillment-output/adapters/infrastructure/browserInvoiceImage';
 import { BrowserInvoicePrint } from '@/modules/fulfillment-output/adapters/infrastructure/browserInvoicePrint';
 import { HttpInvoiceQuery } from '@/modules/fulfillment-output/adapters/infrastructure/httpInvoiceQuery';
 import { HttpLoadSheetQuery } from '@/modules/fulfillment-output/adapters/infrastructure/httpLoadSheetQuery';
@@ -40,6 +41,7 @@ import { GenerateInvoiceUseCase } from '@/modules/fulfillment-output/application
 import { ListInvoicesUseCase } from '@/modules/fulfillment-output/application/use-cases/listInvoices.useCase';
 import { ListLoadSheetUseCase } from '@/modules/fulfillment-output/application/use-cases/listLoadSheet.useCase';
 import { PrintInvoicesUseCase } from '@/modules/fulfillment-output/application/use-cases/printInvoices.useCase';
+import { ShareInvoiceImageUseCase } from '@/modules/fulfillment-output/application/use-cases/shareInvoiceImage.useCase';
 import { HttpRetailDay } from '@/modules/retail-sales/adapters/infrastructure/httpRetailDay';
 import { HttpRetailProductSearch } from '@/modules/retail-sales/adapters/infrastructure/httpRetailProductSearch';
 import { AddRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/addRetailItem.useCase';
@@ -98,6 +100,7 @@ export interface AppContainer {
   listInvoices: ListInvoicesUseCase;
   generateInvoice: GenerateInvoiceUseCase;
   printInvoices: PrintInvoicesUseCase;
+  shareInvoice: ShareInvoiceImageUseCase;
   getTodayRetailDay: GetTodayRetailDayUseCase;
   searchRetailProducts: SearchRetailProductsUseCase;
   addRetailItem: AddRetailItemUseCase;
@@ -159,6 +162,7 @@ export function createAppContainer(): AppContainer {
     listInvoices: new ListInvoicesUseCase(new HttpInvoiceQuery(http)),
     generateInvoice: new GenerateInvoiceUseCase(new HttpInvoiceQuery(http)),
     printInvoices: new PrintInvoicesUseCase(new GenerateInvoiceUseCase(new HttpInvoiceQuery(http)), new BrowserInvoicePrint()),
+    shareInvoice: new ShareInvoiceImageUseCase(new GenerateInvoiceUseCase(new HttpInvoiceQuery(http)), new BrowserInvoiceImage()),
     getTodayRetailDay: new GetTodayRetailDayUseCase(new HttpRetailDay(http)),
     searchRetailProducts: new SearchRetailProductsUseCase(new HttpRetailProductSearch(http)),
     addRetailItem: new AddRetailItemUseCase(new HttpRetailDay(http)),

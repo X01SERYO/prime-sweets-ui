@@ -15,7 +15,7 @@ export class GenerateInvoiceUseCase {
       throw new InvoiceInvalidError();
     }
     const document = await this.query.get(id);
-    if (!document.invoiceNumber && !document.voided) {
+    if (!document.invoiceNumber && !document.voided && !document.draft) {
       throw new InvoiceInvalidError();
     }
     return document;

@@ -1,9 +1,12 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { AppToast } from '@/shared/ui/AppToast';
 import { useInvoiceDocument } from '@/modules/fulfillment-output/adapters/ui/hooks/useInvoiceDocument';
+import { sharesInvoiceOnThisScreen, useShareInvoice } from '@/modules/fulfillment-output/adapters/ui/hooks/useShareInvoice';
 import { usePrintInvoices } from '@/modules/fulfillment-output/adapters/ui/hooks/usePrintInvoices';
 import type { GenerateInvoiceUseCase } from '@/modules/fulfillment-output/application/use-cases/generateInvoice.useCase';
 import type { PrintInvoicesUseCase } from '@/modules/fulfillment-output/application/use-cases/printInvoices.useCase';
+import type { ShareInvoiceImageUseCase } from '@/modules/fulfillment-output/application/use-cases/shareInvoiceImage.useCase';
 import { formatCurrency } from '@/shared/domain/money';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
@@ -33,13 +36,16 @@ interface InvoicePreviewProps {
   saleId: string;
   generateInvoice: GenerateInvoiceUseCase;
   printInvoices: PrintInvoicesUseCase;
+  shareInvoice: ShareInvoiceImageUseCase;
   onClose: () => void;
 }
 
-export function InvoicePreview({ saleId, generateInvoice, printInvoices, onClose }: InvoicePreviewProps) {
+export function InvoicePreview({ saleId, generateInvoice, printInvoices, shareInvoice, onClose }: InvoicePreviewProps) {
   const { t } = useLocale();
   const loaded = useInvoiceDocument(saleId, generateInvoice);
   const printing = usePrintInvoices(printInvoices);
+  const sharing = useShareInvoice(shareInvoice);
+  const shareLabel = sharesInvoiceOnThisScreen() ? t('shareInvoice') : t('downloadInvoiceImage');
   const document = loaded.document;
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -79,7 +85,11 @@ export function InvoicePreview({ saleId, generateInvoice, printInvoices, onClose
           <X aria-hidden="true" strokeWidth={2.2} />
         </button>
       </div>
-      <p className="invoice-preview-note">{document?.voided ? t('invoicePreviewVoidNote') : t('invoicePreviewNote')}</p>
+      {document ? (
+        <p className="invoice-preview-note">
+          {document.voided ? t('invoicePreviewVoidNote') : document.draft ? t('invoicePreviewDraftNote') : t('invoicePreviewNote')}
+        </p>
+      ) : null}
       <div className="modal-scroll">
         {loaded.loading ? <StatusMessage tone="info">{t('invoiceLoadLoading')}</StatusMessage> : null}
         {loaded.error ? (
@@ -170,18 +180,59 @@ export function InvoicePreview({ saleId, generateInvoice, printInvoices, onClose
         ) : null}
       </div>
       <div className="modal-actions modal-actions-end">
-        <button className="btn btn-secondary" type="button" disabled={printing.printing} onClick={onClose}>
-          {t('close')}
-        </button>
+        {document && !document.voided && !document.draft ? (
+          <button className="btn btn-secondary" type="button" disabled={printing.printing || sharing.sharing} onClick={() => void sharing.share(saleId)}>
+            {sharing.sharing ? t('invoiceImagePreparing') : shareLabel}
+          </button>
+        ) : null}
         <button
           className="btn"
           type="button"
-          disabled={printing.printing || !document || document.voided}
+          disabled={printing.printing || sharing.sharing || !document || document.voided || document.draft}
           onClick={() => void printing.print([saleId])}
         >
           {printing.printing ? t('invoicePrinting') : t('reprint')}
         </button>
       </div>
+      {sharing.error ? (
+        <InvoiceNotice tone="error" title={t('toastError')} message={t(sharing.error)} onDone={() => sharing.dismiss()} />
+      ) : null}
+      {sharing.notice ? (
+        <InvoiceNotice tone="success" title={t('toastOk')} message={t(sharing.notice)} onDone={() => sharing.dismiss()} />
+      ) : null}
     </dialog>
+  );
+}
+
+function InvoiceNotice({
+  tone,
+  title,
+  message,
+  onDone
+}: {
+  tone: 'error' | 'success';
+  title: string;
+  message: string;
+  onDone: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = ref.current;
+    node?.showPopover();
+    return () => {
+      if (node?.matches(':popover-open')) {
+        node.hidePopover();
+      }
+    };
+  }, []);
+
+  return (
+    <div ref={ref} popover="manual" className="screen-toast-popover">
+      <AppToast tone={tone} message={message} onDone={onDone}>
+        <strong>{title}: </strong>
+        {message}
+      </AppToast>
+    </div>
   );
 }

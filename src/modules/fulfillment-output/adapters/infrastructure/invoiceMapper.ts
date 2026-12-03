@@ -81,6 +81,7 @@ export function toInvoiceDocument(raw: unknown): InvoiceDocumentModel {
     saleDate: text(data.saleDate),
     deliveryDate: text(data.deliveryDate),
     voided: data.voided === true,
+    draft: data.draft === true,
     lines: data.lines.map(toLine),
     subtotal: money(data.subtotal),
     total: money(data.total)

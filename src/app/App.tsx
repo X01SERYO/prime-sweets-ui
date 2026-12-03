@@ -80,6 +80,7 @@ function DeliverySalesPage({ container }: { container: AppContainer }) {
       voidSale={container.voidSale}
       deleteSale={container.deleteSale}
       printInvoices={container.printInvoices}
+      shareInvoice={container.shareInvoice}
       generateInvoice={container.generateInvoice}
     />
   );

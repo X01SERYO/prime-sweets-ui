@@ -5,6 +5,7 @@ import { usePrintInvoices } from '@/modules/fulfillment-output/adapters/ui/hooks
 import { InvoicePreview } from '@/modules/fulfillment-output/adapters/ui/views/InvoicePreview';
 import type { GenerateInvoiceUseCase } from '@/modules/fulfillment-output/application/use-cases/generateInvoice.useCase';
 import type { PrintInvoicesUseCase } from '@/modules/fulfillment-output/application/use-cases/printInvoices.useCase';
+import type { ShareInvoiceImageUseCase } from '@/modules/fulfillment-output/application/use-cases/shareInvoiceImage.useCase';
 import { saleErrorKey } from '@/modules/sales/adapters/ui/hooks/saleErrorKey';
 import { useDeliverySales } from '@/modules/sales/adapters/ui/hooks/useDeliverySales';
 import { useVoidListedSale } from '@/modules/sales/adapters/ui/hooks/useVoidListedSale';
@@ -60,10 +61,11 @@ interface DaySalesListProps {
   voidSale: VoidSaleUseCase;
   deleteSale: DeleteSaleUseCase;
   printInvoices: PrintInvoicesUseCase;
+  shareInvoice: ShareInvoiceImageUseCase;
   generateInvoice: GenerateInvoiceUseCase;
 }
 
-export function DaySalesList({ deliveryDate, listDeliverySales, voidSale, deleteSale, printInvoices, generateInvoice }: DaySalesListProps) {
+export function DaySalesList({ deliveryDate, listDeliverySales, voidSale, deleteSale, printInvoices, shareInvoice, generateInvoice }: DaySalesListProps) {
   const { t, locale } = useLocale();
   const [, setParams] = useSearchParams();
   const today = businessToday();
@@ -308,6 +310,7 @@ export function DaySalesList({ deliveryDate, listDeliverySales, voidSale, delete
           saleId={previewId}
           generateInvoice={generateInvoice}
           printInvoices={printInvoices}
+          shareInvoice={shareInvoice}
           onClose={() => setPreviewId(null)}
         />
       ) : null}

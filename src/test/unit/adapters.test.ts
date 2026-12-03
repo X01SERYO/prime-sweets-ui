@@ -25,6 +25,7 @@ import { InvoiceInvalidError } from '../../modules/fulfillment-output/domain/err
 import { InvoiceNotPrintableError } from '../../modules/fulfillment-output/domain/errors/invoiceNotPrintable.error.ts';
 import { CompanyProfileNotConfiguredError } from '../../modules/fulfillment-output/domain/errors/companyProfileNotConfigured.error.ts';
 import { BrowserInvoicePrint } from '../../modules/fulfillment-output/adapters/infrastructure/browserInvoicePrint.ts';
+import { invoiceSheet } from '../../modules/fulfillment-output/adapters/infrastructure/invoiceSheet.ts';
 import { HttpCatalogProduct } from '../../modules/catalog/adapters/infrastructure/httpCatalogProduct.ts';
 import { CatalogInvalidError } from '../../modules/catalog/domain/errors/catalogInvalid.error.ts';
 import { HttpCustomerCommand } from '../../modules/customers/adapters/infrastructure/httpCustomerCommand.ts';
@@ -231,6 +232,7 @@ test('invoice and load sheet mappers reject a broken payload and print a ticket'
   new BrowserInvoicePrint().print([invoice as InvoiceDocumentModel]);
   document.createElement = original;
   assert.equal(printed.length, 1);
+  assert.doesNotMatch(invoiceSheet({ ...invoice, draft: true }), /BORRADOR - SUJETO A CAMBIOS/);
 });
 
 test('catalog, customer, and invoice HTTP adapters map a saved record and a rejected one', async () => {
