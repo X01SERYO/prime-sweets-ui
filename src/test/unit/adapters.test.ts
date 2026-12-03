@@ -13,6 +13,7 @@ import { DeliveryDateBeforeSaleError } from '../../modules/sales/domain/errors/d
 import { DeliveryDateOutOfRangeError } from '../../modules/sales/domain/errors/deliveryDateOutOfRange.error.ts';
 import { DeliveryDateRequiredError } from '../../modules/sales/domain/errors/deliveryDateRequired.error.ts';
 import { createHttpClient, HttpRequestError } from '../../shared/infrastructure/http/httpClient.ts';
+import { httpBusy } from '../../shared/ui/httpBusy.ts';
 import { BrowserSessionStore } from '../../modules/identity/adapters/infrastructure/browserSessionStore.ts';
 import { HttpAuth } from '../../modules/identity/adapters/infrastructure/httpAuth.ts';
 import { InvalidCredentialsError } from '../../modules/identity/domain/errors/invalidCredentials.error.ts';
@@ -124,6 +125,21 @@ test('the HTTP client sends each verb and keeps the API error', async () => {
 
   globalThis.fetch = (async () => new Response(JSON.stringify({ error: 'no', code: 'X' }), { status: 400 })) as typeof fetch;
   await assert.rejects(() => http.get('/a'), (error: unknown) => error instanceof HttpRequestError && error.code === 'X');
+});
+
+test('a request that passes 20 seconds asks to reload', async () => {
+  httpBusy.reset();
+  const seen: boolean[] = [];
+  const stop = httpBusy.subscribe(state => seen.push(state.stalled));
+  globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+    assert.ok(init?.signal instanceof AbortSignal);
+    throw new DOMException('timed out', 'TimeoutError');
+  }) as typeof fetch;
+  const http = createHttpClient('http://api.test/');
+  await assert.rejects(() => http.get('/slow'), (error: unknown) => error instanceof DOMException && error.name === 'TimeoutError');
+  assert.equal(seen.at(-1), true);
+  stop();
+  httpBusy.reset();
 });
 
 test('the session store drops a bad, expired, or missing session', () => {

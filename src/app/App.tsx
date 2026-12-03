@@ -28,6 +28,7 @@ import type { Session } from '@/modules/identity/domain/models/session';
 import { useLocale } from '@/shared/i18n/useLocale';
 import type { MessageKey } from '@/shared/i18n/messages';
 import { NavigationHistory, ScreenTitle } from '@/shared/ui/BackButton';
+import { LoadingOverlay } from '@/shared/ui/LoadingOverlay';
 import { ScreenErrorBoundary, ScreenMonitor } from '@/shared/ui/Monitor';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
@@ -388,6 +389,7 @@ export function App({ container }: AppProps) {
       </div>
       <div className={session ? 'app-frame' : undefined}>
       {session ? <AppShellNav /> : null}
+      <LoadingOverlay />
       <main>
         <ScreenErrorBoundary>
         <Routes>

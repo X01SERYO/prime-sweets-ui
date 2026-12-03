@@ -1,4 +1,11 @@
 import { log } from '@/shared/infrastructure/logging/logger';
+import { httpBusy } from '@/shared/ui/httpBusy';
+
+const requestTimeoutMs = 20_000;
+
+function isTimeout(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'TimeoutError';
+}
 
 export class HttpRequestError extends Error {
   readonly status: number;
@@ -66,10 +73,12 @@ export function createHttpClient(
     const method = init.method ?? 'GET';
     const route = path.split('?')[0] ?? path;
     log('info', 'ui.http.start', { requestId, method, path: route });
+    httpBusy.begin();
     try {
       const response = await fetch(`${baseUrl}${path}`, {
         ...init,
         cache: 'no-store',
+        signal: AbortSignal.timeout(requestTimeoutMs),
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -85,6 +94,9 @@ export function createHttpClient(
       });
       return body;
     } catch (error) {
+      if (isTimeout(error)) {
+        httpBusy.stall();
+      }
       if (token && error instanceof HttpRequestError && error.status === 401) {
         onUnauthorized?.();
       }
@@ -99,6 +111,8 @@ export function createHttpClient(
         errorMessage: error instanceof Error ? error.message : String(error)
       });
       throw error;
+    } finally {
+      httpBusy.end();
     }
   }
 
