@@ -86,13 +86,11 @@ function BrandBlock({
   group,
   open,
   searching,
-  locale,
   onToggle
 }: {
   group: LoadSheetBrandGroup;
   open: boolean;
   searching: boolean;
-  locale: string;
   onToggle: () => void;
 }) {
   const { t } = useLocale();
@@ -113,7 +111,7 @@ function BrandBlock({
       {expanded ? (
         <div className="ls-nested">
           {group.products.map(product => (
-            <ProductLine key={product.productId} product={product} locale={locale} />
+            <ProductLine key={product.productId} product={product} />
           ))}
         </div>
       ) : null}
@@ -121,7 +119,7 @@ function BrandBlock({
   );
 }
 
-function ProductLine({ product, locale }: { product: LoadSheetProductRow; locale: string }) {
+function ProductLine({ product }: { product: LoadSheetProductRow }) {
   const { t } = useLocale();
   return (
     <>
@@ -150,7 +148,6 @@ function ProductLine({ product, locale }: { product: LoadSheetProductRow; locale
                   sold: price.totalPrice,
                   gain: price.profit
                 }}
-                locale={locale}
               />
               <span className="ls-chev" />
             </div>
@@ -300,7 +297,6 @@ export function LoadSheetList({ listLoadSheet }: LoadSheetListProps) {
               group={group}
               open={openBrands.includes(group.name)}
               searching={searching}
-              locale={locale}
               onToggle={() => toggleBrand(group.name)}
             />
           ))}
@@ -341,7 +337,7 @@ export function LoadSheetList({ listLoadSheet }: LoadSheetListProps) {
             <span className="ls-dprod">
               <b>{searching ? t('filteredTotal') : t('sheetTotal')}</b>
             </span>
-            <span className="ls-dqty ls-num" data-l={t('quantity')}>{formatSheetTotal(filteredTotals.quantity)}</span>
+            <span className="ls-dqty ls-num" data-l={t('quantity')}>{formatQuantity(filteredTotals.quantity)}</span>
             <span className="ls-dcost" />
             <span className="ls-dprice" />
             <span className="ls-dtot ls-num" data-l={t('saleTotalShort')}>{formatCurrency(filteredTotals.sold)}</span>
