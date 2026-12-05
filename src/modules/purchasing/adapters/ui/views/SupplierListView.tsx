@@ -12,7 +12,7 @@ import type { PurchaseOrder } from '@/modules/purchasing/domain/models/purchaseO
 import type { SupplierListItem } from '@/modules/purchasing/domain/models/supplier';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { formatQuantity } from '@/shared/domain/quantity';
-import { AppToast } from '@/shared/ui/AppToast';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import './purchaseSheet.css';
 
@@ -326,26 +326,10 @@ function OrderTextDialog({
           </button>
         </div>
       </div>
-      {copied ? <CopyNotice message={t('orderTextCopied')} onDone={() => setCopied(false)} /> : null}
+      {copied ? (
+        <ScreenToast tone="success" title={t('toastOk')} message={t('orderTextCopied')} durationMs={2800} onDone={() => setCopied(false)} />
+      ) : null}
     </dialog>
-  );
-}
-
-function CopyNotice({ message, onDone }: { message: string; onDone: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const node = ref.current;
-    node?.showPopover();
-    return () => {
-      if (node?.matches(':popover-open')) node.hidePopover();
-    };
-  }, []);
-
-  return (
-    <div ref={ref} popover="manual" className="order-copy-popover">
-      <AppToast tone="success" message={message} durationMs={2800} onDone={onDone} />
-    </div>
   );
 }
 

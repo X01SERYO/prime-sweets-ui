@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { AppToast } from '@/shared/ui/AppToast';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { useInvoiceDocument } from '@/modules/fulfillment-output/adapters/ui/hooks/useInvoiceDocument';
 import { sharesInvoiceOnThisScreen, useShareInvoice } from '@/modules/fulfillment-output/adapters/ui/hooks/useShareInvoice';
 import { usePrintInvoices } from '@/modules/fulfillment-output/adapters/ui/hooks/usePrintInvoices';
@@ -196,44 +196,11 @@ export function InvoicePreview({ saleId, generateInvoice, printInvoices, shareIn
         </button>
       </div>
       {sharing.error ? (
-        <InvoiceNotice tone="error" title={t('toastError')} message={t(sharing.error)} onDone={() => sharing.dismiss()} />
+        <ScreenToast tone="error" title={t('toastError')} message={t(sharing.error)} onDone={() => sharing.dismiss()} />
       ) : null}
       {sharing.notice ? (
-        <InvoiceNotice tone="success" title={t('toastOk')} message={t(sharing.notice)} onDone={() => sharing.dismiss()} />
+        <ScreenToast tone="success" title={t('toastOk')} message={t(sharing.notice)} onDone={() => sharing.dismiss()} />
       ) : null}
     </dialog>
-  );
-}
-
-function InvoiceNotice({
-  tone,
-  title,
-  message,
-  onDone
-}: {
-  tone: 'error' | 'success';
-  title: string;
-  message: string;
-  onDone: () => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const node = ref.current;
-    node?.showPopover();
-    return () => {
-      if (node?.matches(':popover-open')) {
-        node.hidePopover();
-      }
-    };
-  }, []);
-
-  return (
-    <div ref={ref} popover="manual" className="screen-toast-popover">
-      <AppToast tone={tone} message={message} onDone={onDone}>
-        <strong>{title}: </strong>
-        {message}
-      </AppToast>
-    </div>
   );
 }

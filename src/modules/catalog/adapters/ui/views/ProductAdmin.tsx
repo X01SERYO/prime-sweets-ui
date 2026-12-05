@@ -14,7 +14,7 @@ import { alegraSyncText } from '@/modules/catalog/adapters/ui/alegraSyncText';
 import { formatCurrency } from '@/shared/domain/money';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { ScreenTitle } from '@/shared/ui/BackButton';
-import { AppToast } from '@/shared/ui/AppToast';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { Pager } from '@/shared/ui/Pager';
 import { HttpRequestError } from '@/shared/infrastructure/http/httpClient';
 import { ProductCreate } from '@/modules/catalog/adapters/ui/views/ProductCreate';
@@ -443,7 +443,14 @@ export function ProductAdmin({
           void load(1, appliedQuery, size);
         }}
       />
-      {!editing && (error || notice) ? <Toast error={error} notice={notice} onDone={dismissToast} /> : null}
+      {!editing && (error || notice) ? (
+        <ScreenToast
+          tone={error ? 'error' : 'success'}
+          title={error ? t('toastError') : t('toastOk')}
+          message={error ?? notice ?? ''}
+          onDone={dismissToast}
+        />
+      ) : null}
     </section>
   );
 }
@@ -616,28 +623,6 @@ function percent(value: number | null, empty: string): string {
   return value === null ? empty : `${value}%`;
 }
 
-function Toast({
-  error,
-  notice,
-  onDone
-}: {
-  error: string | null;
-  notice: string | null;
-  onDone: () => void;
-}) {
-  const message = error ?? notice;
-  const { t } = useLocale();
-  if (!message) {
-    return null;
-  }
-  return (
-    <AppToast tone={error ? 'error' : 'success'} message={message} onDone={onDone}>
-      <strong className="product-admin-toast-title">{error ? t('toastError') : t('toastOk')}: </strong>
-      {message}
-    </AppToast>
-  );
-}
-
 function ProductEditor({
   product,
   draft,
@@ -727,7 +712,7 @@ function ProductEditor({
           {saving ? t('savingProduct') : t('saveProduct')}
         </button>
       </div>
-      <Toast error={error} notice={null} onDone={onDismiss} />
+      {error ? <ScreenToast tone="error" title={t('toastError')} message={error} onDone={onDismiss} /> : null}
     </dialog>
   );
 }

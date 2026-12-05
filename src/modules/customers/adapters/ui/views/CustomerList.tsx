@@ -5,7 +5,7 @@ import type { CreateCustomerUseCase } from '@/modules/customers/application/use-
 import { useLocale } from '@/shared/i18n/useLocale';
 import { ScreenTitle } from '@/shared/ui/BackButton';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
-import { CustomerToast } from '@/modules/customers/adapters/ui/views/CustomerToast';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 
 const documentTypes = ['CC', 'NIT', 'CE', 'TI', 'PA'] as const;
 
@@ -71,7 +71,7 @@ export function CustomerList({ createCustomer }: CustomerListProps) {
           <StatusMessage tone="error">{t(form.error)}</StatusMessage>
         ) : null}
         {form.error === 'customerAlreadyExists' || form.error === 'customerNameExists' ? (
-          <CustomerToast title={t('toastError')} message={t(form.error)} onDone={() => form.clearError()} />
+          <ScreenToast tone="warning" title={t('toastError')} message={t(form.error)} onDone={() => form.clearError()} />
         ) : null}
         <button className="btn" type="submit" disabled={form.saving}>
           {t('customerCreate')}

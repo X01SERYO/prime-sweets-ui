@@ -23,29 +23,6 @@ dialog.modal.order-text-modal {
   }
 }
 
-.order-copy-popover {
-  position: fixed;
-  inset: auto 1rem 1rem auto;
-  width: max-content;
-  max-width: min(32rem, calc(100vw - 2rem));
-  margin: 0;
-  padding: 0;
-  overflow: visible;
-  border: 0;
-  background: transparent;
-}
-
-.order-copy-popover:not(:popover-open) {
-  display: none;
-}
-
-.order-copy-popover .app-toast {
-  position: static;
-  right: auto;
-  bottom: auto;
-  max-width: none;
-}
-
 .order-text-kicker {
   margin: 0;
   color: #0b7180;

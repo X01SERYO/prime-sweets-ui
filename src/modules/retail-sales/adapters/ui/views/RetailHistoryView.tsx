@@ -6,7 +6,7 @@ import { RetailInvalidError } from '@/modules/retail-sales/domain/errors/retailI
 import type { RetailDayPage, RetailDayStatus } from '@/modules/retail-sales/domain/models/retailDay';
 import { formatCurrency } from '@/shared/domain/money';
 import { useLocale } from '@/shared/i18n/useLocale';
-import { AppToast } from '@/shared/ui/AppToast';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { Pager } from '@/shared/ui/Pager';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
@@ -257,7 +257,7 @@ export function RetailHistoryView({
           </dl>
         </ConfirmDialog>
       ) : null}
-      {toast ? <AppToast tone="success" message={toast} onDone={() => setToast(null)} /> : null}
+      {toast ? <ScreenToast tone="success" title={t('toastOk')} message={toast} onDone={() => setToast(null)} /> : null}
     </div>
   );
 }

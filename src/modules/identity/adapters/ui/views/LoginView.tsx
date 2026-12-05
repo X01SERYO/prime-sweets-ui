@@ -5,7 +5,7 @@ import type { Session } from '@/modules/identity/domain/models/session';
 import { useLogin } from '@/modules/identity/adapters/ui/hooks/useLogin';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { ScreenTitle } from '@/shared/ui/BackButton';
-import { AppToast } from '@/shared/ui/AppToast';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 
 interface LoginViewProps {
   login: LoginUseCase;
@@ -58,7 +58,7 @@ export function LoginView({ login, onLoggedIn }: LoginViewProps) {
         </button>
       </form>
       {form.error ? (
-        <AppToast tone="error" message={t(form.error)} onDone={form.dismissError} />
+        <ScreenToast tone="error" title={t('toastError')} message={t(form.error)} onDone={form.dismissError} />
       ) : null}
     </section>
   );

@@ -7,7 +7,7 @@ import type { CustomerModel } from '@/modules/customers/domain/models/customer';
 import { useLocale } from '@/shared/i18n/useLocale';
 import type { MessageKey } from '@/shared/i18n/messages';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
-import { CustomerToast } from '@/modules/customers/adapters/ui/views/CustomerToast';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 
 const documentTypes = ['CC', 'NIT', 'CE', 'PA', 'TI'] as const;
 
@@ -121,7 +121,7 @@ export function CustomerFormDialog({ customer, createCustomer, updateCustomer, o
         </details>
         {error ? <StatusMessage tone="error">{t(error)}</StatusMessage> : null}
         {existsNotice ? (
-          <CustomerToast title={t('toastError')} message={t(existsNotice)} onDone={() => setExistsNotice(null)} />
+          <ScreenToast tone="warning" title={t('toastError')} message={t(existsNotice)} onDone={() => setExistsNotice(null)} />
         ) : null}
         <div className="pending-actions">
           <button className="btn btn-secondary" type="button" disabled={saving} onClick={onClose}>{t('cancelLine')}</button>
