@@ -1,9 +1,10 @@
-import { Pencil, Plus, Search } from 'lucide-react';
+import { Pencil, Plus, Printer, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { CreateBrandUseCase } from '@/modules/catalog/application/use-cases/createBrand.useCase';
 import type { CreateCatalogProductUseCase } from '@/modules/catalog/application/use-cases/createCatalogProduct.useCase';
 import type { ListBrandsUseCase } from '@/modules/catalog/application/use-cases/listBrands.useCase';
+import type { PrintPriceListUseCase } from '@/modules/catalog/application/use-cases/printPriceList.useCase';
 import type { SearchCatalogProductsUseCase } from '@/modules/catalog/application/use-cases/searchCatalogProducts.useCase';
 import type { UpdateCatalogProductUseCase } from '@/modules/catalog/application/use-cases/updateCatalogProduct.useCase';
 import type { Brand } from '@/modules/catalog/domain/models/brand';
@@ -22,6 +23,7 @@ import './productAdmin.css';
 
 interface ProductAdminProps {
   searchCatalogProducts: SearchCatalogProductsUseCase;
+  printPriceList: PrintPriceListUseCase;
   updateCatalogProduct: UpdateCatalogProductUseCase;
   createCatalogProduct: CreateCatalogProductUseCase;
   listBrands: ListBrandsUseCase;
@@ -142,6 +144,7 @@ function patchFor(product: CatalogProduct, draft: Draft): CatalogProductPatch | 
 
 export function ProductAdmin({
   searchCatalogProducts,
+  printPriceList,
   updateCatalogProduct,
   createCatalogProduct,
   listBrands,
@@ -163,13 +166,16 @@ export function ProductAdmin({
   const [notice, setNotice] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [brandQuery, setBrandQuery] = useState('');
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [brandOpen, setBrandOpen] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>('code');
-  const selectedBrandsRef = useRef<string[]>([]);
-  selectedBrandsRef.current = selectedBrands;
+  const selectedBrandsRef = useRef(selectedBrands);
+  useEffect(() => {
+    selectedBrandsRef.current = selectedBrands;
+  }, [selectedBrands]);
   const firstQuery = useRef(true);
   const skipBrands = useRef(true);
   const requestId = useRef(0);
@@ -283,14 +289,37 @@ export function ProductAdmin({
     }
   }
 
+  async function printList() {
+    setPrinting(true);
+    setError(null);
+    try {
+      await printPriceList.execute(t('noBrand'), t('noName'), {
+        title: t('priceListTitle'),
+        wholesale: t('priceListWholesale'),
+        retail: t('priceListRetail'),
+        noPrice: t('noPrice')
+      });
+    } catch {
+      setError(t('catalogFailed'));
+    } finally {
+      setPrinting(false);
+    }
+  }
+
   return (
     <section className="stack">
       <div className="product-admin-heading">
         <ScreenTitle>{t('products')}</ScreenTitle>
-        <button className="btn product-admin-create" type="button" onClick={() => setCreating(true)}>
-          <Plus aria-hidden="true" strokeWidth={2.4} />
-          {t('createProduct')}
-        </button>
+        <span className="product-admin-actions">
+          <button className="btn btn-secondary" type="button" disabled={printing} onClick={() => void printList()}>
+            <Printer aria-hidden="true" strokeWidth={2.2} />
+            {t('printPriceList')}
+          </button>
+          <button className="btn product-admin-create" type="button" onClick={() => setCreating(true)}>
+            <Plus aria-hidden="true" strokeWidth={2.4} />
+            {t('createProduct')}
+          </button>
+        </span>
       </div>
       <div className="product-admin-filters">
         <label className="product-admin-search">

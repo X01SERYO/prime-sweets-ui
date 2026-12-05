@@ -58,6 +58,11 @@ export const catalogMessages = catalog(
     productUpdateFailed: 'No se pudo guardar el producto.',
     alegraSyncFailed: 'Alegra no confirmó el cambio. No se guardó ningún cambio.',
     alegraSyncFailedItem: 'Alegra no confirmó la actualización del producto {item}. No se guardó ningún cambio.',
+    printPriceList: 'Imprimir lista de precios',
+    priceListTitle: 'Lista de precios',
+    priceListWholesale: 'Precio por mayor',
+    priceListRetail: 'Precio al detal',
+    noBrand: 'Sin marca',
     previousPage: 'Anterior',
     nextPage: 'Siguiente',
     pageSize: 'Por página'
@@ -119,6 +124,11 @@ export const catalogMessages = catalog(
     productUpdateFailed: 'The product could not be saved.',
     alegraSyncFailed: 'Alegra did not confirm the change. Nothing was saved.',
     alegraSyncFailedItem: 'Alegra did not confirm the update for product {item}. Nothing was saved.',
+    printPriceList: 'Print price list',
+    priceListTitle: 'Price list',
+    priceListWholesale: 'Wholesale price',
+    priceListRetail: 'Retail price',
+    noBrand: 'No brand',
     previousPage: 'Previous',
     nextPage: 'Next',
     pageSize: 'Per page'

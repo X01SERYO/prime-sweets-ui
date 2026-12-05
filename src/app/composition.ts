@@ -7,6 +7,8 @@ import { GetCustomerUseCase } from '@/modules/customers/application/use-cases/ge
 import { SearchCustomersUseCase } from '@/modules/customers/application/use-cases/searchCustomers.useCase';
 import { HttpCatalogProduct } from '@/modules/catalog/adapters/infrastructure/httpCatalogProduct';
 import { SearchCatalogProductsUseCase } from '@/modules/catalog/application/use-cases/searchCatalogProducts.useCase';
+import { PrintPriceListUseCase } from '@/modules/catalog/application/use-cases/printPriceList.useCase';
+import { BrowserPriceListPrint } from '@/modules/catalog/adapters/infrastructure/browserPriceListPrint';
 import { SearchProductsUseCase } from '@/modules/catalog/application/use-cases/searchProducts.useCase';
 import { HttpBrand } from '@/modules/catalog/adapters/infrastructure/httpBrand';
 import { CreateBrandUseCase } from '@/modules/catalog/application/use-cases/createBrand.useCase';
@@ -74,6 +76,7 @@ export interface AppContainer {
   logout: LogoutUseCase;
   searchProducts: SearchProductsUseCase;
   searchCatalogProducts: SearchCatalogProductsUseCase;
+  printPriceList: PrintPriceListUseCase;
   updateCatalogProduct: UpdateCatalogProductUseCase;
   createCatalogProduct: CreateCatalogProductUseCase;
   listBrands: ListBrandsUseCase;
@@ -136,6 +139,7 @@ export function createAppContainer(): AppContainer {
     logout: new LogoutUseCase(auth, sessionStore),
     searchProducts: new SearchProductsUseCase(new HttpProductSearch(http)),
     searchCatalogProducts: new SearchCatalogProductsUseCase(new HttpCatalogProduct(http)),
+    printPriceList: new PrintPriceListUseCase(new HttpCatalogProduct(http), new BrowserPriceListPrint()),
     updateCatalogProduct: new UpdateCatalogProductUseCase(new HttpCatalogProduct(http)),
     createCatalogProduct: new CreateCatalogProductUseCase(new HttpCatalogProduct(http)),
     listBrands: new ListBrandsUseCase(new HttpBrand(http)),

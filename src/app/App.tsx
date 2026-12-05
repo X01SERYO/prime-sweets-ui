@@ -413,6 +413,7 @@ export function App({ container }: AppProps) {
             element={
               <ProductAdmin
                 searchCatalogProducts={container.searchCatalogProducts}
+                printPriceList={container.printPriceList}
                 updateCatalogProduct={container.updateCatalogProduct}
                 createCatalogProduct={container.createCatalogProduct}
                 listBrands={container.listBrands}
