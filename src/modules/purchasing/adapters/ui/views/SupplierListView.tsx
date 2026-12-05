@@ -11,6 +11,7 @@ import { PurchaseInvalidError } from '@/modules/purchasing/domain/errors/purchas
 import type { PurchaseOrder } from '@/modules/purchasing/domain/models/purchaseOrder';
 import type { SupplierListItem } from '@/modules/purchasing/domain/models/supplier';
 import { useLocale } from '@/shared/i18n/useLocale';
+import { formatQuantity } from '@/shared/domain/quantity';
 import { AppToast } from '@/shared/ui/AppToast';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import './purchaseSheet.css';
@@ -255,7 +256,7 @@ function OrderTextDialog({
   const empty = lines.length === 0;
   const lineCount = lines.length;
   const unitTotal = lines.reduce((sum, line) => sum + Number(line.quantity.replace(',', '.')), 0);
-  const unitLabel = Number.isInteger(unitTotal) ? String(unitTotal) : String(unitTotal).replace('.', ',');
+  const unitLabel = formatQuantity(unitTotal);
   const orderDay = orderDate ? formatOrderDay(orderDate, locale) : '';
   const orderHeading = t('orderTitle').replace('{supplier}', supplier.name).replace('{date}', orderDay).replace(/\s+$/, '');
 
@@ -361,7 +362,7 @@ function formatOrderDay(value: string, locale: string): string {
 
 function orderLines(order: PurchaseOrder): { quantity: string; name: string }[] {
   return order.lines.map(line => ({
-    quantity: Number.isInteger(line.quantity) ? String(line.quantity) : String(line.quantity).replace('.', ','),
+    quantity: formatQuantity(line.quantity),
     name: line.itemName
   }));
 }

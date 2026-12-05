@@ -28,26 +28,21 @@ interface LoadSheetListProps {
   listLoadSheet: ListLoadSheetUseCase;
 }
 
-function formatSheetTotal(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  return formatQuantity(rounded, Number.isInteger(rounded) ? 0 : 1);
-}
-
 function unitLabel(quantity: number, t: (key: MessageKey) => string): string {
-  const rounded = Math.round(quantity * 10) / 10;
+  const rounded = Math.round((quantity + Number.EPSILON) * 100) / 100;
   if (rounded === 1) {
     return t('unitCountOne');
   }
-  return t('unitCount').replace('{count}', formatSheetTotal(quantity));
+  return t('unitCount').replace('{count}', formatQuantity(quantity));
 }
 
-function formatMargin(gain: number, sold: number, locale: string): string {
+function formatMargin(gain: number, sold: number): string {
   const ratio = marginRatio(gain, sold);
   if (ratio === null) {
     return '–';
   }
-  const language = locale === 'en' ? 'en-US' : 'es-CO';
-  return `${(ratio * 100).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+  const percent = Math.round((ratio * 100 + Number.EPSILON) * 100) / 100;
+  return `${percent.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} %`;
 }
 
 function formatDeliveryHeading(value: string, locale: string): string {
@@ -70,9 +65,9 @@ function countLabel(count: number, one: MessageKey, many: MessageKey, t: (key: M
   return count === 1 ? t(one) : t(many).replace('{count}', String(count));
 }
 
-function Numbers({ totals, locale, quantityDecimals = 3, sheetTotal = false }: { totals: LoadSheetTotals; locale: string; quantityDecimals?: number; sheetTotal?: boolean }) {
+function Numbers({ totals }: { totals: LoadSheetTotals }) {
   const { t } = useLocale();
-  const quantity = sheetTotal ? formatSheetTotal(totals.quantity) : formatQuantity(totals.quantity, quantityDecimals);
+  const quantity = formatQuantity(totals.quantity);
   return (
     <>
       <span className="ls-qty ls-num" data-l={t('quantity')}>{quantity}</span>
@@ -80,9 +75,9 @@ function Numbers({ totals, locale, quantityDecimals = 3, sheetTotal = false }: {
       <span className="ls-sold ls-num" data-l={t('sold')}>{formatCurrency(totals.sold)}</span>
       <span className="ls-gain ls-num" data-l={t('profit')}>
         {formatCurrency(totals.gain)}
-        <span className="ls-pm"> · {formatMargin(totals.gain, totals.sold, locale)}</span>
+        <span className="ls-pm"> · {formatMargin(totals.gain, totals.sold)}</span>
       </span>
-      <span className="ls-pct ls-num" data-l={t('margin')}>{formatMargin(totals.gain, totals.sold, locale)}</span>
+      <span className="ls-pct ls-num" data-l={t('margin')}>{formatMargin(totals.gain, totals.sold)}</span>
     </>
   );
 }
@@ -110,7 +105,7 @@ function BrandBlock({
           <b>{label}</b>
           <small>{countLabel(group.products.length, 'productCountOne', 'productCount', t)}</small>
         </span>
-        <Numbers totals={group} locale={locale} />
+        <Numbers totals={group} />
         <span className="ls-chev" aria-hidden="true">
           <ChevronDown strokeWidth={2.2} />
         </span>
@@ -135,7 +130,7 @@ function ProductLine({ product, locale }: { product: LoadSheetProductRow; locale
           {product.name}
           {product.mixed ? <small>{t('mixedPurchasePrices')}</small> : null}
         </span>
-        <Numbers totals={product} locale={locale} />
+        <Numbers totals={product} />
         <span className="ls-chev">
           {product.mixed ? <AlertCircle aria-hidden="true" strokeWidth={1.8} /> : null}
         </span>
@@ -313,7 +308,7 @@ export function LoadSheetList({ listLoadSheet }: LoadSheetListProps) {
             <span className="ls-name">
               <b>{searching ? t('filteredTotal') : t('sheetTotal')}</b>
             </span>
-            <Numbers totals={filteredTotals} locale={locale} sheetTotal />
+            <Numbers totals={filteredTotals} />
             <span />
           </div>
         </section>
@@ -334,7 +329,7 @@ export function LoadSheetList({ listLoadSheet }: LoadSheetListProps) {
             <div className="ls-detail" key={product.productId}>
               <span className="ls-dbrand">{product.brand || t('noBrand')}</span>
               <span className="ls-dprod">{product.name}</span>
-              <span className="ls-dqty ls-num" data-l={t('quantity')}>{formatQuantity(product.quantity, 3)}</span>
+              <span className="ls-dqty ls-num" data-l={t('quantity')}>{formatQuantity(product.quantity)}</span>
               <span className="ls-dcost ls-num" data-l={t('wholesaleCost')}>{product.unitCost === null ? '—' : formatCurrency(product.unitCost)}</span>
               <span className="ls-dprice ls-num" data-l={t('wholesalePrice')}>{product.unitPrice === null ? '—' : formatCurrency(product.unitPrice)}</span>
               <span className="ls-dtot ls-num" data-l={t('saleTotalShort')}>{formatCurrency(product.sold)}</span>
@@ -359,7 +354,7 @@ export function LoadSheetList({ listLoadSheet }: LoadSheetListProps) {
         <p className="load-sheet-totals">
           <span className="load-sheet-total ls-margin">
             <small>{t('margin')}</small>
-            <strong>{formatMargin(dayTotals.gain, dayTotals.sold, locale)}</strong>
+            <strong>{formatMargin(dayTotals.gain, dayTotals.sold)}</strong>
           </span>
           <span className="load-sheet-total ls-gain-total">
             <small>{t('profitTotal')}</small>

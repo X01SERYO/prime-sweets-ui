@@ -5,6 +5,7 @@ import { lineCost } from '@/modules/purchasing/domain/lineCost';
 import type { PurchaseOrder } from '@/modules/purchasing/domain/models/purchaseOrder';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { formatCurrency } from '@/shared/domain/money';
+import { formatQuantity } from '@/shared/domain/quantity';
 import { ScreenTitle } from '@/shared/ui/BackButton';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import './purchaseSheet.css';
@@ -51,7 +52,7 @@ export function PurchaseOrderView({ orderId, getPurchaseOrder }: PurchaseOrderVi
                   <td>{line.brandName}</td>
                   <td>{line.itemName}</td>
                   <td>{formatCurrency(line.unitCost)}</td>
-                  <td>{line.quantity}</td>
+                  <td>{formatQuantity(line.quantity)}</td>
                   <td>{formatCurrency(lineCost(line.unitCost, line.quantity))}</td>
                 </tr>
               ))}

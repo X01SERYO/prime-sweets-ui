@@ -23,7 +23,7 @@ Do not copy this into `architecture/`, `model/`, or `flows/` until the screens l
 
 ## 1. Quantity and names
 
-- Detail quantity in the load sheet calls `formatQuantity(value, 1)`.
+- Detail quantity in the load sheet calls `formatQuantity(value)`. A whole number has no decimals. A fraction uses a comma and drops a trailing zero.
 - After creating a variant, the row label is the `itemName` on the sale returned by the command. Do not keep the input string on screen.
 
 ## 2. Search scroll

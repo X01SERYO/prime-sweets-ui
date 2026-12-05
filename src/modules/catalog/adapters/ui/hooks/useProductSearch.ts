@@ -13,15 +13,13 @@ export function useProductSearch(searchProducts: SearchProductsUseCase) {
   const [searched, setSearched] = useState(false);
   const openedQuery = useRef('');
   const place = useRef({ filter: '', scrollTop: 0 });
-  const queryRef = useRef(query);
   const requestId = useRef(0);
   const refineTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  queryRef.current = query;
 
   const canSearch = isProductSearchTerm(query);
 
   async function submit(next?: string) {
-    const term = (next ?? queryRef.current).trim();
+    const term = (next ?? query).trim();
     if (next !== undefined) {
       setQuery(next);
     }

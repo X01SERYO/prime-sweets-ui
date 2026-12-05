@@ -1,5 +1,6 @@
 import type { InvoiceDocumentModel } from '@/modules/fulfillment-output/domain/models/invoiceSummary';
 import { formatCurrency } from '@/shared/domain/money';
+import { formatQuantity } from '@/shared/domain/quantity';
 
 export const INVOICE_SHEET_CSS = `
   @page { size: 70mm auto; margin: 0; }
@@ -81,7 +82,7 @@ export function invoiceSheet(document: InvoiceDocumentModel): string {
   const lines = document.lines
     .map(
       line =>
-        `<tr><td><span class="qty">${line.quantity}</span></td><td class="product">${escapeHtml(line.productName)}</td><td class="num">${formatCurrency(line.unitValue)}</td><td class="num">${formatCurrency(line.totalValue)}</td></tr>`
+        `<tr><td><span class="qty">${formatQuantity(line.quantity)}</span></td><td class="product">${escapeHtml(line.productName)}</td><td class="num">${formatCurrency(line.unitValue)}</td><td class="num">${formatCurrency(line.totalValue)}</td></tr>`
     )
     .join('');
   const logo = document.logo ? `<img class="logo" alt="" src="${escapeHtml(document.logo)}" />` : '';

@@ -19,8 +19,7 @@ interface WeekHomeProps {
 type SaleFilter = 'all' | DaySaleStatus;
 
 function formatUnits(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  return formatQuantity(rounded, Number.isInteger(rounded) ? 0 : 1);
+  return formatQuantity(value);
 }
 
 const STATUS_KEY: Record<DaySaleStatus, MessageKey> = {

@@ -5,6 +5,7 @@ import { addedSaleLineName, composeSaleLineName, groupSaleItems, previewLineTota
 import { saleErrorKey } from '@/modules/sales/adapters/ui/hooks/saleErrorKey';
 import { canConfirmSale, canEditSaleLines, canRenameSaleLine, canReopenSale } from '@/modules/sales/domain/saleStatus';
 import { formatCurrency } from '@/shared/domain/money';
+import { formatQuantity } from '@/shared/domain/quantity';
 import type { MessageKey } from '@/shared/i18n/messages';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
@@ -230,7 +231,7 @@ export function SaleLines({
               <p className="sale-summary">
                 {t('saleSummary')
                   .replace('{products}', String(sale.items.length))
-                  .replace('{units}', String(sale.items.reduce((sum, item) => sum + item.quantity, 0)))}
+                  .replace('{units}', formatQuantity(sale.items.reduce((sum, item) => sum + item.quantity, 0)))}
               </p>
             </div>
             {canReopenSale(sale.status) && onReopen ? (
@@ -369,7 +370,7 @@ function SaleLineGroupRows({
           {head.catalogName || head.itemName}
           <em className="line-variant-count">{countLabel}</em>
         </td>
-        <td>{quantity}</td>
+        <td>{formatQuantity(quantity)}</td>
         <td className="num">{samePrice ? formatCurrency(head.wholesalePrice) : ''}</td>
         <td className="num">{formatCurrency(total)}</td>
         <td className="line-col">
@@ -448,7 +449,7 @@ function SaleLineRow({
           <td className="product-cell">
             {variant ? extra || item.itemName : <ItemName name={item.itemName} catalogName={item.catalogName} />}
           </td>
-          <td>{item.quantity}</td>
+          <td>{formatQuantity(item.quantity)}</td>
           <td className="num">{formatCurrency(item.wholesalePrice)}</td>
           <td className="num">{formatCurrency(item.lineTotal)}</td>
           {editable ? (
@@ -568,13 +569,13 @@ function SaleLineCards({
                   className={open ? 'line-summary open' : 'line-summary'}
                   type="button"
                   aria-expanded={open}
-                  aria-label={`${item.itemName}, ${item.quantity}, ${formatCurrency(item.lineTotal)}. ${open ? t('hideLineDetails') : t('showLineDetails')}`}
+                  aria-label={`${item.itemName}, ${formatQuantity(item.quantity)}, ${formatCurrency(item.lineTotal)}. ${open ? t('hideLineDetails') : t('showLineDetails')}`}
                   onClick={() => onToggle(item.id)}
                 >
                   <span className="line-summary-name">
                     <ItemName name={item.itemName} catalogName={item.catalogName} />
                   </span>
-                  <span className="line-summary-qty">{item.quantity}</span>
+                  <span className="line-summary-qty">{formatQuantity(item.quantity)}</span>
                   <span className="line-summary-total">{formatCurrency(item.lineTotal)}</span>
                   <ChevronRight aria-hidden="true" strokeWidth={1.8} />
                 </button>
@@ -642,7 +643,7 @@ function SaleLineCardGroup({
           {head.catalogName || head.itemName}
           <em className="line-variant-count">{countLabel}</em>
         </span>
-        <span className="line-summary-qty">{quantity}</span>
+        <span className="line-summary-qty">{formatQuantity(quantity)}</span>
         <span className="line-summary-total">{formatCurrency(total)}</span>
         <span className={expanded ? 'customer-fold open' : 'customer-fold'} aria-hidden="true">
           <ChevronRight strokeWidth={1.8} />
@@ -674,7 +675,7 @@ function SaleLineCardGroup({
             return (
               <li key={item.id} className="line-variant-row">
                 <span className="line-summary-name">{detail}</span>
-                <span className="line-summary-qty">{item.quantity}</span>
+                <span className="line-summary-qty">{formatQuantity(item.quantity)}</span>
                 <span className="line-summary-total">{formatCurrency(item.lineTotal)}</span>
                 {editable ? <LineIconActions busy={busy} onEdit={() => onEdit(item.id)} onRemove={() => onRemove(item.id)} /> : <span />}
               </li>

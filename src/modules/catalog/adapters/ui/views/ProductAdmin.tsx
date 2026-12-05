@@ -490,7 +490,9 @@ function Margin({ value }: { value: number | null }) {
     return null;
   }
   const tone = value < 0 ? 'neg' : value < 10 ? 'low' : '';
-  return <em className={`product-admin-margin ${tone}`}>{`${value >= 0 ? '+' : ''}${value.toFixed(2)} %`}</em>;
+  const rounded = Math.round((value + Number.EPSILON) * 100) / 100;
+  const text = rounded.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return <em className={`product-admin-margin ${tone}`}>{`${value >= 0 ? '+' : ''}${text} %`}</em>;
 }
 
 function BrandFilter({

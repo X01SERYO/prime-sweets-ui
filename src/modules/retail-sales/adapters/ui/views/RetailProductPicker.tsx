@@ -4,6 +4,7 @@ import type { SearchRetailProductsUseCase } from '@/modules/retail-sales/applica
 import type { RetailProductOption } from '@/modules/retail-sales/domain/models/retailDay';
 import { isProductSearchTerm } from '@/modules/catalog/domain/productSearchTerm';
 import { formatCurrency } from '@/shared/domain/money';
+import { formatQuantity } from '@/shared/domain/quantity';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 
@@ -153,7 +154,7 @@ export function RetailProductPicker({
                 <button type="button" disabled={disabled} onClick={() => choose(option)}>
                   <span className="retail-opt-code">{option.code}</span>
                   <span className="retail-opt-name">{highlight(option.name, query)}</span>
-                  {inSale ? <span className="retail-opt-in">{t('retailInSale')} ×{inSale.quantity}</span> : <span />}
+                  {inSale ? <span className="retail-opt-in">{t('retailInSale')} ×{formatQuantity(inSale.quantity)}</span> : <span />}
                   <span className="retail-opt-price">
                     {option.retailPrice !== null && option.retailPrice > 0 ? formatCurrency(option.retailPrice) : t('retailNoPrice')}
                   </span>

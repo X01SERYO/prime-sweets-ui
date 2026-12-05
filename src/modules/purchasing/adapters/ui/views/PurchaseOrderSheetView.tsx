@@ -6,6 +6,7 @@ import { lineCost, orderTotal } from '@/modules/purchasing/domain/lineCost';
 import type { SupplierProduct } from '@/modules/purchasing/domain/models/supplier';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { formatCurrency } from '@/shared/domain/money';
+import { formatQuantity } from '@/shared/domain/quantity';
 import { ScreenTitle } from '@/shared/ui/BackButton';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import './purchaseSheet.css';
@@ -130,7 +131,7 @@ export function PurchaseOrderSheetView({ supplierId, getSupplier, createPurchase
                       />
                     </td>
                     <td>{product.unitCost == null ? '—' : formatCurrency(product.unitCost)}</td>
-                    <td>{product.lastQuantity ?? ''}</td>
+                    <td>{product.lastQuantity == null ? '' : formatQuantity(product.lastQuantity)}</td>
                     <td>
                       <input
                         inputMode="numeric"

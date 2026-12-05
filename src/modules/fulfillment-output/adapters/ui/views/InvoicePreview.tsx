@@ -8,6 +8,7 @@ import type { GenerateInvoiceUseCase } from '@/modules/fulfillment-output/applic
 import type { PrintInvoicesUseCase } from '@/modules/fulfillment-output/application/use-cases/printInvoices.useCase';
 import type { ShareInvoiceImageUseCase } from '@/modules/fulfillment-output/application/use-cases/shareInvoiceImage.useCase';
 import { formatCurrency } from '@/shared/domain/money';
+import { formatQuantity } from '@/shared/domain/quantity';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 
@@ -162,7 +163,7 @@ export function InvoicePreview({ saleId, generateInvoice, printInvoices, shareIn
                 {document.lines.map(line => (
                   <tr key={`${line.productId}:${line.productName}`}>
                     <td>
-                      <span className="qty">{line.quantity}</span>
+                      <span className="qty">{formatQuantity(line.quantity)}</span>
                     </td>
                     <td className="product">{line.productName}</td>
                     <td className="num">{formatCurrency(line.unitValue)}</td>
