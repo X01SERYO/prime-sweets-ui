@@ -53,6 +53,7 @@ export function useCreateCustomer(createCustomer: CreateCustomerUseCase) {
     setAddress,
     saving,
     error,
+    clearError: () => setError(null),
     submit
   };
 }

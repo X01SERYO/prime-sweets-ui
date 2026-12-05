@@ -32,13 +32,7 @@ In the product-search hook, remember `{ filter, scrollTop }` (or the selected pr
 
 ## 3. Duplicate customer
 
-On create, if the API returns `409` `CUSTOMER_NAME_EXISTS` and the existing customer id (SPEC-006 §11), open a dialog:
-
-- Create anyway → retry the same body with `confirmSameName: true`.
-- Update existing → navigate to that customer with the typed fields filled and not yet saved.
-- A document collision is not this dialog. Show the API error.
-
-Dialog uses the existing `ConfirmDialog` pattern if it can hold two actions; otherwise a small modal in the customers module. Both layouts at the three widths.
+On create or update, `customerAlreadyExists` and `CUSTOMER_NAME_EXISTS` (SPEC-006 §11) show a toast. Do not open a second dialog and do not clear the typed fields. The seller keeps editing and can submit again.
 
 ## 4. Draft delete
 

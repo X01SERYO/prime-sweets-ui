@@ -7,6 +7,7 @@ import type { CustomerModel } from '@/modules/customers/domain/models/customer';
 import { useLocale } from '@/shared/i18n/useLocale';
 import type { MessageKey } from '@/shared/i18n/messages';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
+import { CustomerToast } from '@/modules/customers/adapters/ui/views/CustomerToast';
 
 const documentTypes = ['CC', 'NIT', 'CE', 'PA', 'TI'] as const;
 
@@ -31,6 +32,7 @@ export function CustomerFormDialog({ customer, createCustomer, updateCustomer, o
   const [billOpen, setBillOpen] = useState(Boolean(customer?.email || customer?.phone || customer?.address));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
+  const [existsNotice, setExistsNotice] = useState<MessageKey | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -62,7 +64,13 @@ export function CustomerFormDialog({ customer, createCustomer, updateCustomer, o
         onSaved(saved);
       }
     } catch (caught) {
-      setError(customerErrorKey(caught, editing ? 'customerUpdateFailed' : 'customerCreateFailed'));
+      const key = customerErrorKey(caught, editing ? 'customerUpdateFailed' : 'customerCreateFailed');
+      if (key === 'customerAlreadyExists' || key === 'customerNameExists') {
+        setExistsNotice(key);
+        setError(null);
+      } else {
+        setError(key);
+      }
     } finally {
       setSaving(false);
     }
@@ -112,6 +120,9 @@ export function CustomerFormDialog({ customer, createCustomer, updateCustomer, o
           <input id="sale-customer-address" value={address} disabled={saving} onChange={event => setAddress(event.target.value)} />
         </details>
         {error ? <StatusMessage tone="error">{t(error)}</StatusMessage> : null}
+        {existsNotice ? (
+          <CustomerToast title={t('toastError')} message={t(existsNotice)} onDone={() => setExistsNotice(null)} />
+        ) : null}
         <div className="pending-actions">
           <button className="btn btn-secondary" type="button" disabled={saving} onClick={onClose}>{t('cancelLine')}</button>
           <button className="btn" type="submit" disabled={saving}>{editing ? t('customerSaveChanges') : t('customerSaveUse')}</button>
