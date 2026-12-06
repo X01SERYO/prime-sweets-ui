@@ -377,7 +377,7 @@
   bottom: calc(3.34rem + env(safe-area-inset-bottom, 0px));
   left: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 0.75rem 1.2rem;
@@ -418,9 +418,14 @@
 }
 
 .retail-totals-info {
+  align-self: center;
   margin-right: auto;
   color: #244248;
   font-size: 0.875rem;
+}
+
+.retail-totals-bar .retail-total.is-profit {
+  padding-bottom: 0.35rem;
 }
 
 .retail-total {
