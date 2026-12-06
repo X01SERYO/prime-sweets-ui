@@ -11,11 +11,13 @@ import { StatusMessage } from '@/shared/ui/StatusMessage';
 export function RetailProductPicker({
   searchProducts,
   items,
-  onAdd
+  onAdd,
+  onChoose
 }: {
   searchProducts: SearchRetailProductsUseCase;
   items: { productId: string; quantity: number }[];
   onAdd: (productId: string, quantity: number) => Promise<boolean>;
+  onChoose?: (option: RetailProductOption) => Promise<boolean>;
 }) {
   const { t } = useLocale();
   const listId = useId();
@@ -85,7 +87,7 @@ export function RetailProductPicker({
       return;
     }
     setBusy(true);
-    const ok = await onAdd(option.id, 1);
+    const ok = onChoose ? await onChoose(option) : await onAdd(option.id, 1);
     setBusy(false);
     if (ok) {
       setOpen(false);
@@ -124,12 +126,12 @@ export function RetailProductPicker({
           void submitSearch();
         }}
       >
-        <label htmlFor="retail-product-query">{t('retailAddProduct')}</label>
+        <label htmlFor={listId + '-query'}>{t('retailAddProduct')}</label>
         <div className="retail-field">
           <Search aria-hidden="true" strokeWidth={1.8} />
           <input
             ref={searchRef}
-            id="retail-product-query"
+            id={listId + '-query'}
             value={query}
             placeholder={t('productSearchPlaceholder')}
             role="combobox"

@@ -45,6 +45,9 @@ import { ListLoadSheetUseCase } from '@/modules/fulfillment-output/application/u
 import { PrintInvoicesUseCase } from '@/modules/fulfillment-output/application/use-cases/printInvoices.useCase';
 import { ShareInvoiceImageUseCase } from '@/modules/fulfillment-output/application/use-cases/shareInvoiceImage.useCase';
 import { HttpRetailDay } from '@/modules/retail-sales/adapters/infrastructure/httpRetailDay';
+import { HttpPaymentMethod } from '@/modules/sales/adapters/infrastructure/httpPaymentMethod';
+import { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
+import { SellRetailSetUseCase } from '@/modules/retail-sales/application/use-cases/sellRetailSet.useCase';
 import { HttpRetailProductSearch } from '@/modules/retail-sales/adapters/infrastructure/httpRetailProductSearch';
 import { AddRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/addRetailItem.useCase';
 import { GetTodayRetailDayUseCase } from '@/modules/retail-sales/application/use-cases/getTodayRetailDay.useCase';
@@ -109,6 +112,8 @@ export interface AppContainer {
   addRetailItem: AddRetailItemUseCase;
   setRetailItemQuantity: SetRetailItemQuantityUseCase;
   removeRetailItem: RemoveRetailItemUseCase;
+  sellRetailSet: SellRetailSetUseCase;
+  listPaymentMethods: ListPaymentMethodsUseCase;
   listRetailDays: ListRetailDaysUseCase;
   reviewRetailDays: ReviewRetailDaysUseCase;
   listSuppliers: ListSuppliersUseCase;
@@ -172,6 +177,8 @@ export function createAppContainer(): AppContainer {
     addRetailItem: new AddRetailItemUseCase(new HttpRetailDay(http)),
     setRetailItemQuantity: new SetRetailItemQuantityUseCase(new HttpRetailDay(http)),
     removeRetailItem: new RemoveRetailItemUseCase(new HttpRetailDay(http)),
+    sellRetailSet: new SellRetailSetUseCase(new HttpRetailDay(http)),
+    listPaymentMethods: new ListPaymentMethodsUseCase(new HttpPaymentMethod(http)),
     listRetailDays: new ListRetailDaysUseCase(new HttpRetailDay(http)),
     reviewRetailDays: new ReviewRetailDaysUseCase(new HttpRetailDay(http)),
     listSuppliers: new ListSuppliersUseCase(purchasing),

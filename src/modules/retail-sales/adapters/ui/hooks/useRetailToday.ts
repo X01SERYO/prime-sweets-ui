@@ -89,7 +89,9 @@ export function useRetailToday(
     highlightId,
     reload: load,
     add: (productId: string, quantity: number) => change(productId, () => addItem.execute(productId, quantity)),
-    setQuantity: (productId: string, quantity: number) => change(productId, () => setQuantity.execute(productId, quantity)),
-    remove: (productId: string) => change(productId, () => removeItem.execute(productId))
+    setQuantity: (productId: string, quantity: number, paymentMethodId?: string) =>
+      change(productId, () => setQuantity.execute(productId, quantity, paymentMethodId)),
+    remove: (productId: string, paymentMethodId?: string) => change(productId, () => removeItem.execute(productId, paymentMethodId)),
+    replace: apply
   };
 }

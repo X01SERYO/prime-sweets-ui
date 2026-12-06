@@ -1,0 +1,238 @@
+import { Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import type { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
+import type { AddRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/addRetailItem.useCase';
+import type { SearchRetailProductsUseCase } from '@/modules/retail-sales/application/use-cases/searchRetailProducts.useCase';
+import type { SellRetailSetUseCase } from '@/modules/retail-sales/application/use-cases/sellRetailSet.useCase';
+import { retailInvoiceDocumentHtml } from '@/modules/fulfillment-output/adapters/infrastructure/invoiceSheet';
+import { RetailPayDialog, RetailPrintDialog } from '@/modules/retail-sales/adapters/ui/views/RetailPayDialog';
+import { RetailProductPicker } from '@/modules/retail-sales/adapters/ui/views/RetailProductPicker';
+import type { RetailProductOption, RetailSetSale } from '@/modules/retail-sales/domain/models/retailDay';
+import { isRetailQuantity, parseRetailQuantity } from '@/modules/retail-sales/domain/quantity';
+import { retailErrorKey } from '@/modules/retail-sales/adapters/ui/hooks/retailErrorKey';
+import { formatCurrency } from '@/shared/domain/money';
+import { formatQuantity } from '@/shared/domain/quantity';
+import type { MessageKey } from '@/shared/i18n/messages';
+import { useLocale } from '@/shared/i18n/useLocale';
+import { ScreenTitle } from '@/shared/ui/BackButton';
+import { StatusMessage } from '@/shared/ui/StatusMessage';
+import './retail.css';
+
+type Line = { product: RetailProductOption; quantity: number };
+
+export function RetailCounterSaleView({
+  searchProducts,
+  listPaymentMethods,
+  addItem,
+  sellSet
+}: {
+  searchProducts: SearchRetailProductsUseCase;
+  listPaymentMethods: ListPaymentMethodsUseCase;
+  addItem: AddRetailItemUseCase;
+  sellSet: SellRetailSetUseCase;
+}) {
+  const { t } = useLocale();
+  const navigate = useNavigate();
+  const [lines, setLines] = useState<Line[]>([]);
+  const [paying, setPaying] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [savedMethodId, setSavedMethodId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<MessageKey | null>(null);
+  const total = lines.reduce((sum, line) => sum + (line.product.retailPrice ?? 0) * line.quantity, 0);
+
+  async function saveWithMethod(paymentMethodId: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      for (const line of lines) {
+        await addItem.execute(line.product.id, line.quantity, paymentMethodId);
+      }
+      setSavedMethodId(paymentMethodId);
+      setPaying(false);
+      setPrinting(true);
+    } catch (caught: unknown) {
+      setError(retailErrorKey(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function finish(printInvoice: boolean) {
+    setBusy(true);
+    try {
+      if (printInvoice) {
+        const sold = await sellSet.execute({
+          paymentMethodId: savedMethodId,
+          printInvoice: true,
+          items: lines.map(line => ({ productId: line.product.id, quantity: line.quantity }))
+        });
+        if (sold.invoice) {
+          printRetailInvoice(sold);
+        }
+      }
+      navigate('/retail-sales');
+    } catch (caught: unknown) {
+      setError(retailErrorKey(caught));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="stack retail-sale-page">
+      <ScreenTitle>{t('retailSellSet')}</ScreenTitle>
+      <RetailProductPicker
+        searchProducts={searchProducts}
+        items={lines.map(line => ({ productId: line.product.id, quantity: line.quantity }))}
+        onAdd={async () => false}
+        onChoose={async option => {
+          setLines(current => {
+            const found = current.find(line => line.product.id === option.id);
+            if (found) {
+              return current.map(line => (line.product.id === option.id ? { ...line, quantity: line.quantity + 1 } : line));
+            }
+            return [...current, { product: option, quantity: 1 }];
+          });
+          return true;
+        }}
+      />
+      {lines.length === 0 ? null : (
+        <div className="retail-lines">
+          <div className="retail-line retail-line-head">
+            <span>{t('retailCode')}</span>
+            <span>{t('retailProduct')}</span>
+            <span className="retail-center">{t('retailQuantity')}</span>
+            <span className="num">{t('retailUnitShort')}</span>
+            <span className="num">{t('retailLineTotal')}</span>
+            <span />
+          </div>
+          {lines.map(line => (
+            <CounterRow
+              key={line.product.id}
+              line={line}
+              onQuantity={quantity =>
+                setLines(current => current.map(item => (item.product.id === line.product.id ? { ...item, quantity } : item)))
+              }
+              onDelete={() => setLines(current => current.filter(item => item.product.id !== line.product.id))}
+            />
+          ))}
+        </div>
+      )}
+      <div className="sale-dock">
+        {error ? <StatusMessage tone="error">{t(error)}</StatusMessage> : null}
+        <div className="sale-close">
+          <div className="sale-totals">
+            <p className="sale-total">
+              {t('saleTotal')} {formatCurrency(total)}
+            </p>
+            <p className="sale-summary">
+              {t('saleSummary')
+                .replace('{products}', String(lines.length))
+                .replace('{units}', formatQuantity(lines.reduce((sum, line) => sum + line.quantity, 0)))}
+            </p>
+          </div>
+          <button className="btn" type="button" disabled={busy || lines.length === 0} onClick={() => setPaying(true)}>
+            {t('retailSellSetConfirm')}
+          </button>
+        </div>
+      </div>
+      {paying ? (
+        <RetailPayDialog
+          listPaymentMethods={listPaymentMethods}
+          busy={busy}
+          onClose={() => {
+            if (!busy) {
+              setPaying(false);
+            }
+          }}
+          onConfirm={paymentMethodId => void saveWithMethod(paymentMethodId)}
+        />
+      ) : null}
+      {printing ? <RetailPrintDialog busy={busy} onPrint={() => void finish(true)} onSkip={() => void finish(false)} /> : null}
+    </section>
+  );
+}
+
+function CounterRow({
+  line,
+  onQuantity,
+  onDelete
+}: {
+  line: Line;
+  onQuantity: (quantity: number) => void;
+  onDelete: () => void;
+}) {
+  const { t } = useLocale();
+  const price = line.product.retailPrice ?? 0;
+
+  function step(delta: number) {
+    const next = line.quantity + delta;
+    if (isRetailQuantity(next)) {
+      onQuantity(next);
+    }
+  }
+
+  return (
+    <div className="retail-line">
+      <span className="retail-code">{line.product.code}</span>
+      <span className="retail-name">{line.product.name || line.product.code}</span>
+      <div className="retail-stepper">
+        <button className="btn btn-secondary" type="button" aria-label={t('decreaseQuantity')} disabled={line.quantity <= 1} onClick={() => step(-1)}>
+          −
+        </button>
+        <input
+          value={String(line.quantity)}
+          inputMode="numeric"
+          aria-label={t('retailQuantity')}
+          onChange={event => {
+            const parsed = parseRetailQuantity(event.target.value);
+            if (parsed !== null) {
+              onQuantity(parsed);
+            }
+          }}
+        />
+        <button className="btn btn-secondary" type="button" aria-label={t('increaseQuantity')} onClick={() => step(1)}>
+          +
+        </button>
+      </div>
+      <span className="num retail-unit">{formatCurrency(price)}</span>
+      <span className="num retail-tot">
+        <b>{formatCurrency(price * line.quantity)}</b>
+      </span>
+      <button type="button" className="retail-delete" aria-label={t('retailDelete')} onClick={onDelete}>
+        <Trash2 aria-hidden="true" strokeWidth={1.8} />
+      </button>
+    </div>
+  );
+}
+
+function printRetailInvoice(sold: RetailSetSale): void {
+  if (!sold.invoice) {
+    return;
+  }
+  const frame = document.createElement('iframe');
+  frame.style.position = 'fixed';
+  frame.style.left = '-10000px';
+  frame.style.width = '70mm';
+  frame.style.height = '200mm';
+  frame.style.border = '0';
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument;
+  const win = frame.contentWindow;
+  if (!doc || !win) {
+    frame.remove();
+    return;
+  }
+  doc.open();
+  doc.write(retailInvoiceDocumentHtml(sold.invoice, sold.ticket.paymentMethodName));
+  doc.close();
+  void Promise.all([...doc.images].map(image => (image.complete ? Promise.resolve() : new Promise<void>(resolve => {
+    image.onload = () => resolve();
+    image.onerror = () => resolve();
+  })))).then(() => {
+    win.focus();
+    win.print();
+  });
+  win.addEventListener('afterprint', () => frame.remove());
+}

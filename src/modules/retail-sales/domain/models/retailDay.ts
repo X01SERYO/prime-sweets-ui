@@ -1,3 +1,5 @@
+import type { InvoiceDocumentModel } from '@/modules/fulfillment-output/domain/models/invoiceSummary';
+
 export type RetailDayStatus = 'UNREVIEWED' | 'REVIEWED';
 
 export interface RetailDayItem {
@@ -10,6 +12,18 @@ export interface RetailDayItem {
   totalPrice: number;
   profit: number;
   hasCost: boolean;
+  paymentMethodId: string | null;
+}
+
+export interface RetailSetSale {
+  day: RetailDayModel;
+  ticket: {
+    paymentMethodName: string;
+    printInvoice: boolean;
+    totalAmount: number;
+    items: { productName: string; quantity: number; retailPrice: number; totalPrice: number }[];
+  };
+  invoice: InvoiceDocumentModel | null;
 }
 
 export interface RetailDayModel {
@@ -21,6 +35,8 @@ export interface RetailDayModel {
   reviewedByName: string | null;
   totalAmount: number;
   totalProfit: number;
+  cashAmount: number;
+  nequiAmount: number;
   items: RetailDayItem[];
 }
 
@@ -38,6 +54,8 @@ export interface RetailDaySummary {
   status: RetailDayStatus;
   totalAmount: number;
   totalProfit: number;
+  cashAmount: number;
+  nequiAmount: number;
   reviewedAt: string | null;
   reviewedByName: string | null;
 }

@@ -78,13 +78,21 @@ function saleDay(value: string): string {
   }).format(date);
 }
 
-export function invoiceSheet(document: InvoiceDocumentModel): string {
+export function invoiceSheet(
+  document: InvoiceDocumentModel,
+  options?: { heading?: string; paymentMethod?: string }
+): string {
   const lines = document.lines
     .map(
       line =>
         `<tr><td><span class="qty">${formatQuantity(line.quantity)}</span></td><td class="product">${escapeHtml(line.productName)}</td><td class="num">${formatCurrency(line.unitValue)}</td><td class="num">${formatCurrency(line.totalValue)}</td></tr>`
     )
     .join('');
+  const heading = options?.heading ?? 'Factura';
+  const paymentMethod = options?.paymentMethod ?? 'Efectivo';
+  const numberLine = document.invoiceNumber
+    ? `<p class="line small center b">No ${escapeHtml(document.invoiceNumber)}</p>`
+    : '';
   const logo = document.logo ? `<img class="logo" alt="" src="${escapeHtml(document.logo)}" />` : '';
   const voided = document.voided ? '<p class="void-mark">ANULADA</p>' : '';
   return `<article class="invoice-sheet">
@@ -98,10 +106,10 @@ export function invoiceSheet(document: InvoiceDocumentModel): string {
     <p class="line center">${escapeHtml(document.customerDocumentType)} ${escapeHtml(document.customerDocumentNumber)}</p>
     <p class="line center b">${escapeHtml(document.customerName)}</p>
     <hr class="rule" />
-    <p class="line small center b">Factura</p>
-    <p class="line small center b">No ${escapeHtml(document.invoiceNumber)}</p>
+    <p class="line small center b">${escapeHtml(heading)}</p>
+    ${numberLine}
     <p class="line small center"><span class="b">Fecha:</span> ${escapeHtml(saleDay(document.saleDate))}</p>
-    <p class="line small center"><span class="b">Método de pago:</span> Efectivo</p>
+    <p class="line small center"><span class="b">Método de pago:</span> ${escapeHtml(paymentMethod)}</p>
     <p class="line small center"><span class="b">Fecha de entrega:</span> ${escapeHtml(businessDay(document.deliveryDate))}</p></div>
     <table>
       <colgroup><col class="col-qty" /><col class="col-product" /><col class="col-money" /><col class="col-money" /></colgroup>
@@ -114,6 +122,11 @@ export function invoiceSheet(document: InvoiceDocumentModel): string {
   </article>`;
 }
 
+export function retailInvoiceDocumentHtml(document: InvoiceDocumentModel, paymentMethod: string): string {
+  const sheet = invoiceSheet(document, { heading: 'Factura al detal', paymentMethod });
+  return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>${INVOICE_SHEET_CSS}</style></head><body>${sheet}</body></html>`;
+}
+
 export function invoiceDocumentHtml(documents: InvoiceDocumentModel[]): string {
-  return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>${INVOICE_SHEET_CSS}</style></head><body>${documents.map(invoiceSheet).join('')}</body></html>`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>${INVOICE_SHEET_CSS}</style></head><body>${documents.map(document => invoiceSheet(document)).join('')}</body></html>`;
 }

@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, test } from 'vitest';
+
+const paymentMethods = new ListPaymentMethodsUseCase({
+  list: async () => [
+    { id: 'cash', code: 'CASH', name: 'Efectivo' },
+    { id: 'nequi', code: 'NEQUI', name: 'Nequi' }
+  ]
+});
 import { MemoryRouter } from 'react-router';
 import { HttpRetailDay } from '@/modules/retail-sales/adapters/infrastructure/httpRetailDay';
 import { HttpRetailProductSearch } from '@/modules/retail-sales/adapters/infrastructure/httpRetailProductSearch';
@@ -9,6 +16,7 @@ import { retailErrorKey } from '@/modules/retail-sales/adapters/ui/hooks/retailE
 import { RetailHistoryView } from '@/modules/retail-sales/adapters/ui/views/RetailHistoryView';
 import { RetailTodayView } from '@/modules/retail-sales/adapters/ui/views/RetailTodayView';
 import type { RetailDayPort } from '@/modules/retail-sales/application/ports/retailDay.port';
+import { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
 import { AddRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/addRetailItem.useCase';
 import { GetTodayRetailDayUseCase } from '@/modules/retail-sales/application/use-cases/getTodayRetailDay.useCase';
 import { ListRetailDaysUseCase } from '@/modules/retail-sales/application/use-cases/listRetailDays.useCase';
@@ -41,9 +49,12 @@ const day: RetailDayModel = {
       quantity: 2,
       totalPrice: 1000,
       profit: 200,
-      hasCost: false
+      hasCost: false,
+      paymentMethodId: null
     }
-  ]
+  ],
+  cashAmount: 1000,
+  nequiAmount: 0
 };
 
 const page: RetailDayPage = {
@@ -53,6 +64,8 @@ const page: RetailDayPage = {
       status: 'UNREVIEWED',
       totalAmount: 1000,
       totalProfit: 200,
+      cashAmount: 1000,
+      nequiAmount: 0,
       reviewedAt: null,
       reviewedByName: null
     }
@@ -89,6 +102,9 @@ class MemoryRetail implements RetailDayPort {
     return page;
   }
   async review() {}
+  async sellSet() {
+    return { day, ticket: { paymentMethodName: 'Efectivo', printInvoice: false, totalAmount: 0, items: [] }, invoice: null };
+  }
 }
 
 afterEach(() => cleanup());
@@ -153,6 +169,7 @@ test('today retail screen adds, changes, and removes a product', async () => {
         addItem={new AddRetailItemUseCase(memory)}
         setQuantity={new SetRetailItemQuantityUseCase(memory)}
         removeItem={new RemoveRetailItemUseCase(memory)}
+        listPaymentMethods={paymentMethods}
       />
     </LocaleProvider>
   );
@@ -204,6 +221,7 @@ test('retail screens show a closed day and a failed load', async () => {
         addItem={new AddRetailItemUseCase(closedPort)}
         setQuantity={new SetRetailItemQuantityUseCase(closedPort)}
         removeItem={new RemoveRetailItemUseCase(closedPort)}
+        listPaymentMethods={paymentMethods}
       />
     </LocaleProvider>
   );
@@ -226,6 +244,7 @@ test('retail screens show a closed day and a failed load', async () => {
         addItem={new AddRetailItemUseCase(failing)}
         setQuantity={new SetRetailItemQuantityUseCase(failing)}
         removeItem={new RemoveRetailItemUseCase(failing)}
+        listPaymentMethods={paymentMethods}
       />
     </LocaleProvider>
   );

@@ -6,6 +6,9 @@ function text(value: unknown): string {
 }
 
 function money(value: unknown): number {
+  if (value === null || value === undefined || value === '') {
+    return 0;
+  }
   const amount = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(amount)) {
     throw new RetailInvalidError();
@@ -38,7 +41,8 @@ function item(value: unknown): RetailDayItem {
     quantity: row.quantity as number,
     totalPrice: money(row.totalPrice),
     profit: money(row.profit),
-    hasCost: row.hasCost === true
+    hasCost: row.hasCost === true,
+    paymentMethodId: typeof row.paymentMethodId === 'string' ? row.paymentMethodId : null
   };
 }
 
@@ -60,6 +64,8 @@ export function toRetailDay(value: unknown): RetailDayModel {
     reviewedByName: typeof day.reviewedByName === 'string' ? day.reviewedByName : null,
     totalAmount: money(day.totalAmount),
     totalProfit: money(day.totalProfit),
+    cashAmount: day.cashAmount === undefined ? money(day.totalAmount) : money(day.cashAmount),
+    nequiAmount: day.nequiAmount === undefined ? 0 : money(day.nequiAmount),
     items: day.items.map(item)
   };
 }
@@ -114,6 +120,8 @@ function summary(value: unknown): RetailDaySummary {
     status,
     totalAmount: money(day.totalAmount),
     totalProfit: money(day.totalProfit),
+    cashAmount: day.cashAmount === undefined ? money(day.totalAmount) : money(day.cashAmount),
+    nequiAmount: day.nequiAmount === undefined ? 0 : money(day.nequiAmount),
     reviewedAt: typeof day.reviewedAt === 'string' ? day.reviewedAt : null,
     reviewedByName: typeof day.reviewedByName === 'string' ? day.reviewedByName : null
   };

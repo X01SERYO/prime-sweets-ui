@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 
@@ -6,11 +7,13 @@ interface ConfirmDialogProps {
   message?: string;
   children?: ReactNode;
   confirmLabel: string;
-  cancelLabel: string;
+  cancelLabel?: string;
+  closeLabel?: string;
   busy?: boolean;
   error?: string | null;
   confirmClassName?: string;
   alignEnd?: boolean;
+  hideCancel?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -21,7 +24,9 @@ export function ConfirmDialog({
   children,
   confirmLabel,
   cancelLabel,
+  closeLabel = 'Cerrar',
   busy = false,
+  hideCancel = false,
   error = null,
   confirmClassName = 'btn',
   onConfirm,
@@ -64,14 +69,25 @@ export function ConfirmDialog({
       }}
     >
       <div ref={panelRef} className="modal-panel" tabIndex={-1}>
-      <h2>{title}</h2>
+      {hideCancel ? (
+        <div className="modal-toolbar">
+          <h2>{title}</h2>
+          <button className="modal-x" type="button" aria-label={closeLabel} disabled={busy} onClick={onCancel}>
+            <X aria-hidden="true" strokeWidth={1.8} />
+          </button>
+        </div>
+      ) : (
+        <h2>{title}</h2>
+      )}
       {message ? <p>{message}</p> : null}
       {children}
       {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
       <div className="modal-actions modal-actions-end">
-        <button className="btn btn-secondary" type="button" disabled={busy} onClick={onCancel}>
-          {cancelLabel}
-        </button>
+        {hideCancel ? null : (
+          <button className="btn btn-secondary" type="button" disabled={busy} onClick={onCancel}>
+            {cancelLabel}
+          </button>
+        )}
         <button className={confirmClassName} type="button" disabled={busy} onClick={onConfirm}>
           {confirmLabel}
         </button>

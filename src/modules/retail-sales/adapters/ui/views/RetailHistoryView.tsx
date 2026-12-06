@@ -84,6 +84,8 @@ export function RetailHistoryView({
   const items = pageData?.items ?? [];
   const chosen = items.filter(item => selected.includes(item.businessDate));
   const sold = chosen.reduce((sum, item) => sum + item.totalAmount, 0);
+  const cash = chosen.reduce((sum, item) => sum + item.cashAmount, 0);
+  const nequi = chosen.reduce((sum, item) => sum + item.nequiAmount, 0);
   const profit = chosen.reduce((sum, item) => sum + item.totalProfit, 0);
   const allSelected = items.length > 0 && items.every(item => selected.includes(item.businessDate));
   const someSelected = items.some(item => selected.includes(item.businessDate));
@@ -168,26 +170,42 @@ export function RetailHistoryView({
                   </strong>
                   <small>{when}</small>
                 </span>
-                <span className="retail-history-metric">
-                  <small>{t('retailSoldShort')}</small>
-                  <strong>{formatCurrency(item.totalAmount)}</strong>
-                </span>
-                <span className="retail-history-metric">
-                  <small>{t('retailProfitShort')}</small>
-                  <strong>{formatCurrency(item.totalProfit)}</strong>
-                </span>
-                {status === 'REVIEWED' && item.reviewedByName ? (
-                  <span className="retail-review-meta">
-                    <small>{t('retailReviewedBy')}</small>
-                    <strong>{item.reviewedByName}</strong>
+                {status === 'REVIEWED' ? (
+                  <span className="retail-review-block">
+                    {item.reviewedByName ? (
+                      <span className="retail-review-meta">
+                        <small>{t('retailReviewedBy')}</small>
+                        <strong>{item.reviewedByName}</strong>
+                      </span>
+                    ) : null}
+                    {item.reviewedAt ? (
+                      <span className="retail-review-meta">
+                        <small>{t('retailReviewedAt')}</small>
+                        <strong>{new Date(item.reviewedAt).toLocaleString(locale === 'en' ? 'en' : 'es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</strong>
+                      </span>
+                    ) : null}
                   </span>
                 ) : null}
-                {status === 'REVIEWED' && item.reviewedAt ? (
-                  <span className="retail-review-meta">
-                    <small>{t('retailReviewedAt')}</small>
-                    <strong>{new Date(item.reviewedAt).toLocaleString(locale === 'en' ? 'en' : 'es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</strong>
+                <span className="retail-history-figures">
+                  <span className="retail-history-metric is-profit">
+                    <small>{t('retailProfitShort')}</small>
+                    <strong>{formatCurrency(item.totalProfit)}</strong>
                   </span>
-                ) : null}
+                  <span className="retail-history-metric is-sold">
+                    <small>{t('retailSoldShort')}</small>
+                    <strong>{formatCurrency(item.totalAmount)}</strong>
+                  </span>
+                  <span className="retail-split-op" aria-hidden="true">=</span>
+                  <span className="retail-history-metric is-cash">
+                    <small>{t('retailCash')}</small>
+                    <strong>{formatCurrency(item.cashAmount)}</strong>
+                  </span>
+                  <span className="retail-split-op" aria-hidden="true">+</span>
+                  <span className="retail-history-metric is-nequi">
+                    <small>{t('retailNequi')}</small>
+                    <strong>{formatCurrency(item.nequiAmount)}</strong>
+                  </span>
+                </span>
               </>
             );
             return (
@@ -221,38 +239,50 @@ export function RetailHistoryView({
       {status === 'UNREVIEWED' && chosen.length > 0 ? (
         <div className="retail-history-bar">
           <span className="retail-history-info">{selectionLabel}</span>
-          <span className="retail-history-metric">
-            <small>{t('retailSelectionProfit')}</small>
-            <strong>{formatCurrency(profit)}</strong>
-          </span>
-          <span className="retail-history-metric">
-            <small>{t('retailSelectionSold')}</small>
-            <strong>{formatCurrency(sold)}</strong>
+          <span className="retail-history-figures">
+            <span className="retail-history-metric is-profit">
+              <small>{t('retailTotalProfit')}</small>
+              <strong>{formatCurrency(profit)}</strong>
+            </span>
+            <span className="retail-history-metric is-sold">
+              <small>{t('retailTotalSold')}</small>
+              <strong>{formatCurrency(sold)}</strong>
+            </span>
+            <span className="retail-split-op" aria-hidden="true">=</span>
+            <span className="retail-history-metric is-cash">
+              <small>{t('retailTotalCash')}</small>
+              <strong>{formatCurrency(cash)}</strong>
+            </span>
+            <span className="retail-split-op" aria-hidden="true">+</span>
+            <span className="retail-history-metric is-nequi">
+              <small>{t('retailTotalNequi')}</small>
+              <strong>{formatCurrency(nequi)}</strong>
+            </span>
           </span>
           <button className="btn" type="button" onClick={() => setConfirming(true)}>
-            {t('retailCloseTill')} ({chosen.length})
+            {t('retailConfirm')} ({chosen.length})
           </button>
         </div>
       ) : null}
       {confirming ? (
         <ConfirmDialog
           title={t('retailCloseTillTitle')}
-          message={chosen.length === 1 ? t('retailCloseTillSummaryOne') : t('retailCloseTillSummary').replace('{count}', String(chosen.length))}
           confirmLabel={t('retailCloseTill')}
-          cancelLabel={t('cancelAction')}
+          closeLabel={t('close')}
+          hideCancel
           alignEnd
           busy={busy}
           onConfirm={() => void closeTill()}
           onCancel={() => setConfirming(false)}
         >
           <dl className="review-confirm">
-            <div>
-              <dt>{t('retailSoldShort')}</dt>
-              <dd>{formatCurrency(sold)}</dd>
-            </div>
-            <div>
-              <dt>{t('retailProfitShort')}</dt>
+            <div className="is-profit">
+              <dt>{t('retailTotalProfit')}</dt>
               <dd>{formatCurrency(profit)}</dd>
+            </div>
+            <div className="is-sold">
+              <dt>{t('retailTotalSold')}</dt>
+              <dd>{formatCurrency(sold)}</dd>
             </div>
           </dl>
         </ConfirmDialog>

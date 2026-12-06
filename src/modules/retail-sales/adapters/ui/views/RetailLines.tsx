@@ -1,5 +1,5 @@
 import { AlertTriangle, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RetailDayItem } from '@/modules/retail-sales/domain/models/retailDay';
 import { isRetailQuantity, parseRetailQuantity } from '@/modules/retail-sales/domain/quantity';
 import { formatCurrency } from '@/shared/domain/money';
@@ -10,13 +10,15 @@ export function RetailLines({
   pendingId,
   highlightId,
   onQuantity,
-  onDelete
+  onDelete,
+  minQuantity
 }: {
   items: RetailDayItem[];
   pendingId: string | null;
   highlightId: string | null;
   onQuantity: (productId: string, quantity: number) => Promise<boolean>;
   onDelete: (productId: string) => Promise<boolean>;
+  minQuantity?: (productId: string) => number;
 }) {
   const { t } = useLocale();
   return (
@@ -37,6 +39,7 @@ export function RetailLines({
           highlighted={highlightId === item.productId}
           onQuantity={onQuantity}
           onDelete={onDelete}
+          minQuantity={minQuantity?.(item.productId) ?? 1}
         />
       ))}
     </div>
@@ -48,13 +51,15 @@ function RetailRow({
   pending,
   highlighted,
   onQuantity,
-  onDelete
+  onDelete,
+  minQuantity
 }: {
   item: RetailDayItem;
   pending: boolean;
   highlighted: boolean;
   onQuantity: (productId: string, quantity: number) => Promise<boolean>;
   onDelete: (productId: string) => Promise<boolean>;
+  minQuantity: number;
 }) {
   const { t } = useLocale();
   const [draft, setDraft] = useState(String(item.quantity));
@@ -65,7 +70,7 @@ function RetailRow({
 
   async function commit(value: string) {
     const parsed = parseRetailQuantity(value);
-    if (parsed === null) {
+    if (parsed === null || parsed < minQuantity) {
       setDraft(String(item.quantity));
       return;
     }
@@ -92,7 +97,7 @@ function RetailRow({
           </span>
         ) : null}
       </span>
-      <RetailQuantity value={draft} disabled={pending} onChange={setDraft} onCommit={value => void commit(value)} />
+      <RetailQuantity value={draft} disabled={pending} minimum={minQuantity} onChange={setDraft} onCommit={value => void commit(value)} />
       <span className="num retail-unit">{formatCurrency(item.retailPrice)}</span>
       <span className="num retail-tot">
         <b>{formatCurrency(item.totalPrice)}</b>
@@ -107,25 +112,41 @@ function RetailRow({
 function RetailQuantity({
   value,
   disabled,
+  minimum,
   onChange,
   onCommit
 }: {
   value: string;
   disabled?: boolean;
+  minimum: number;
   onChange: (value: string) => void;
   onCommit: (value: string) => void;
 }) {
   const { t } = useLocale();
   const current = parseRetailQuantity(value);
+  const sent = useRef(value);
 
-  function step(delta: number) {
-    const base = current ?? 1;
-    const next = base + delta;
-    if (!isRetailQuantity(next)) {
+  useEffect(() => {
+    sent.current = value;
+  }, [value]);
+
+  function commitOnce(next: string) {
+    if (sent.current === next) {
       return;
     }
-    onChange(String(next));
-    onCommit(String(next));
+    sent.current = next;
+    onCommit(next);
+  }
+
+  function step(delta: number) {
+    const base = current ?? minimum;
+    const next = base + delta;
+    if (next < minimum || !isRetailQuantity(next)) {
+      return;
+    }
+    const text = String(next);
+    onChange(text);
+    commitOnce(text);
   }
 
   return (
@@ -133,11 +154,11 @@ function RetailQuantity({
       className="retail-stepper"
       onBlur={event => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
-          onCommit(value);
+          commitOnce(value);
         }
       }}
     >
-      <button className="btn btn-secondary" type="button" aria-label={t('decreaseQuantity')} disabled={disabled || (current ?? 1) <= 1} onClick={() => step(-1)}>
+      <button className="btn btn-secondary" type="button" aria-label={t('decreaseQuantity')} disabled={disabled || (current ?? minimum) <= minimum} onClick={() => step(-1)}>
         −
       </button>
       <input

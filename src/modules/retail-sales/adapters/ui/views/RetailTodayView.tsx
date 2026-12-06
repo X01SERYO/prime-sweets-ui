@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import type { AddRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/addRetailItem.useCase';
 import type { GetTodayRetailDayUseCase } from '@/modules/retail-sales/application/use-cases/getTodayRetailDay.useCase';
 import type { RemoveRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/removeRetailItem.useCase';
@@ -5,8 +6,14 @@ import type { SearchRetailProductsUseCase } from '@/modules/retail-sales/applica
 import type { SetRetailItemQuantityUseCase } from '@/modules/retail-sales/application/use-cases/setRetailItemQuantity.useCase';
 import { useRetailToday } from '@/modules/retail-sales/adapters/ui/hooks/useRetailToday';
 import { RetailLines } from '@/modules/retail-sales/adapters/ui/views/RetailLines';
+import type { RetailDayItem } from '@/modules/retail-sales/domain/models/retailDay';
+import type { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
+import type { PaymentMethodModel } from '@/modules/sales/application/ports/paymentMethod.port';
 import { RetailProductPicker } from '@/modules/retail-sales/adapters/ui/views/RetailProductPicker';
 import { RetailTotals } from '@/modules/retail-sales/adapters/ui/views/RetailTotals';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link } from 'react-router';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import './retail.css';
@@ -16,17 +23,28 @@ export function RetailTodayView({
   searchProducts,
   addItem,
   setQuantity,
-  removeItem
+  removeItem,
+  listPaymentMethods,
 }: {
   getToday: GetTodayRetailDayUseCase;
   searchProducts: SearchRetailProductsUseCase;
   addItem: AddRetailItemUseCase;
   setQuantity: SetRetailItemQuantityUseCase;
   removeItem: RemoveRetailItemUseCase;
+  listPaymentMethods: ListPaymentMethodsUseCase;
 }) {
   const { t, locale } = useLocale();
   const today = useRetailToday(getToday, addItem, setQuantity, removeItem);
+  const [methods, setMethods] = useState<PaymentMethodModel[]>([]);
+  const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
   const day = today.day;
+
+  useEffect(() => {
+    setActionSlot(document.getElementById('retail-today-action'));
+    void listPaymentMethods.execute().then(setMethods);
+  }, [listPaymentMethods]);
+  const cashMethodId = methods.find(method => method.code === 'CASH')?.id;
+  const nequiMethodId = methods.find(method => method.code === 'NEQUI')?.id;
   const closed = day !== null && !day.editable;
 
   return (
@@ -59,7 +77,18 @@ export function RetailTodayView({
               ) : null}
             </div>
           ) : (
-            <RetailProductPicker searchProducts={searchProducts} items={day.items} onAdd={today.add} />
+            <>
+              {actionSlot
+                ? createPortal(
+                    <Link className="btn" to="/retail-sales/sale">
+                      <Plus aria-hidden="true" strokeWidth={2.4} />
+                      {t('newSale')}
+                    </Link>,
+                    actionSlot
+                  )
+                : null}
+              <RetailProductPicker searchProducts={searchProducts} items={day.items} onAdd={today.add} />
+            </>
           )}
           {day.items.length === 0 ? (
             <div className="retail-empty">
@@ -69,15 +98,36 @@ export function RetailTodayView({
           ) : null}
           {day.items.length > 0 && !closed ? (
             <RetailLines
-              items={day.items}
+              items={mergedRetailLines(day.items)}
               pendingId={today.pendingId}
               highlightId={today.highlightId}
-              onQuantity={today.setQuantity}
-              onDelete={today.remove}
+              minQuantity={productId => Math.max(1, nequiQuantity(day.items, productId, nequiMethodId))}
+              onQuantity={async (productId, quantity) => {
+                if (!cashMethodId) {
+                  return false;
+                }
+                const lines = day.items.filter(item => item.productId === productId);
+                const nequi = nequiQuantity(lines, productId, nequiMethodId);
+                const cash = quantity - nequi;
+                if (cash < 0) {
+                  return false;
+                }
+                if (cash === 0) {
+                  return lines.some(item => item.paymentMethodId !== nequiMethodId)
+                    ? today.remove(productId, cashMethodId)
+                    : false;
+                }
+                return lines.some(item => item.paymentMethodId !== nequiMethodId)
+                  ? today.setQuantity(productId, cash, cashMethodId)
+                  : today.add(productId, cash);
+              }}
+              onDelete={productId => today.remove(productId)}
             />
           ) : null}
           <RetailTotals
             sold={day.totalAmount}
+            cash={day.cashAmount}
+            nequi={day.nequiAmount}
             profit={day.totalProfit}
             products={day.items.length}
             units={day.items.reduce((sum, item) => sum + item.quantity, 0)}
@@ -86,4 +136,32 @@ export function RetailTodayView({
       ) : null}
     </div>
   );
+}
+
+function nequiQuantity(items: RetailDayItem[], productId: string, nequiMethodId?: string): number {
+  if (!nequiMethodId) {
+    return 0;
+  }
+  return items
+    .filter(item => item.productId === productId && item.paymentMethodId === nequiMethodId)
+    .reduce((sum, item) => sum + item.quantity, 0);
+}
+
+function mergedRetailLines(items: RetailDayItem[]): RetailDayItem[] {
+  const rows = new Map<string, RetailDayItem>();
+  for (const item of items) {
+    const current = rows.get(item.productId);
+    if (!current) {
+      rows.set(item.productId, { ...item });
+      continue;
+    }
+    rows.set(item.productId, {
+      ...current,
+      quantity: current.quantity + item.quantity,
+      totalPrice: current.totalPrice + item.totalPrice,
+      profit: current.profit + item.profit,
+      hasCost: current.hasCost && item.hasCost
+    });
+  }
+  return [...rows.values()];
 }

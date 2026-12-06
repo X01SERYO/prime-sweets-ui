@@ -1,7 +1,8 @@
 import type { RetailDayPort } from '@/modules/retail-sales/application/ports/retailDay.port';
 import { RetailInvalidError } from '@/modules/retail-sales/domain/errors/retailInvalid.error';
-import type { RetailDayModel } from '@/modules/retail-sales/domain/models/retailDay';
+import type { RetailDayModel, RetailSetSale } from '@/modules/retail-sales/domain/models/retailDay';
 import { toRetailDay, toRetailDayPage } from '@/modules/retail-sales/adapters/infrastructure/retailDayMapper';
+import { toInvoiceDocument } from '@/modules/fulfillment-output/adapters/infrastructure/invoiceMapper';
 import type { RetailDayPage } from '@/modules/retail-sales/domain/models/retailDay';
 import { HttpRequestError, type HttpClient } from '@/shared/infrastructure/http/httpClient';
 
@@ -40,27 +41,74 @@ export class HttpRetailDay implements RetailDayPort {
     }
   }
 
-  async addItem(productId: string, quantity: number): Promise<RetailDayModel> {
+  async addItem(productId: string, quantity: number, paymentMethodId?: string): Promise<RetailDayModel> {
     try {
-      return readDay(await this.http.post<Envelope>('/retail-days/today/items', { productId, quantity }));
+      return readDay(await this.http.post<Envelope>('/retail-days/today/items', { productId, quantity, paymentMethodId }));
     } catch (error) {
       rethrow(error);
     }
   }
 
-  async setQuantity(productId: string, quantity: number): Promise<RetailDayModel> {
+  async setQuantity(productId: string, quantity: number, paymentMethodId?: string): Promise<RetailDayModel> {
     try {
       return readDay(
-        await this.http.patch<Envelope>(`/retail-days/today/items/${encodeURIComponent(productId)}`, { quantity })
+        await this.http.patch<Envelope>(`/retail-days/today/items/${encodeURIComponent(productId)}`, { quantity, paymentMethodId })
       );
     } catch (error) {
       rethrow(error);
     }
   }
 
-  async removeItem(productId: string): Promise<RetailDayModel> {
+  async sellSet(input: { paymentMethodId: string; printInvoice: boolean; items: { productId: string; quantity: number }[] }): Promise<RetailSetSale> {
     try {
-      return readDay(await this.http.delete<Envelope>(`/retail-days/today/items/${encodeURIComponent(productId)}`));
+      const body = await this.http.post<Envelope>('/retail-days/today/sets', input);
+      if (!body || body.success !== true || !body.data || typeof body.data !== 'object') {
+        throw new RetailInvalidError();
+      }
+      const data = body.data as { day?: unknown; ticket?: unknown; invoice?: unknown };
+      const day = toRetailDay(data.day);
+      const ticket = data.ticket as { paymentMethodName?: unknown; printInvoice?: unknown; totalAmount?: unknown; items?: unknown };
+      if (typeof ticket.paymentMethodName !== 'string' || !Array.isArray(ticket.items)) {
+        throw new RetailInvalidError();
+      }
+      return {
+        day,
+        ticket: {
+          paymentMethodName: ticket.paymentMethodName,
+          printInvoice: ticket.printInvoice === true,
+          totalAmount: Number(ticket.totalAmount),
+          items: ticket.items.flatMap(row => {
+            if (!row || typeof row !== 'object') {
+              return [];
+            }
+            const line = row as Record<string, unknown>;
+            if (typeof line.productName !== 'string') {
+              return [];
+            }
+            return [{
+              productName: line.productName,
+              quantity: Number(line.quantity),
+              retailPrice: Number(line.retailPrice),
+              totalPrice: Number(line.totalPrice)
+            }];
+          })
+        },
+        invoice: data.invoice
+          ? (() => {
+              const document = toInvoiceDocument(data.invoice);
+              return { ...document, logo: document.logo ? this.http.url(document.logo) : document.logo };
+            })()
+          : null
+      };
+    } catch (error) {
+      rethrow(error);
+    }
+  }
+
+  async removeItem(productId: string, paymentMethodId?: string): Promise<RetailDayModel> {
+    try {
+      const query = paymentMethodId ? `?paymentMethodId=${encodeURIComponent(paymentMethodId)}` : '';
+      return readDay(await this.http.delete<Envelope>(`/retail-days/today/items/${encodeURIComponent(productId)}${query}`));
     } catch (error) {
       rethrow(error);
     }

@@ -21,6 +21,113 @@
   padding-bottom: 4.75rem;
 }
 
+.retail-set-modal {
+  width: min(44rem, calc(100vw - 1.5rem));
+  gap: 0.85rem;
+}
+
+.retail-pay-methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.retail-pay-methods button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 4.5rem;
+  border: 1.5px solid #cfe0e3;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--deep);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.retail-pay-methods button.is-on {
+  border-color: var(--orange);
+  background: #fff4ea;
+  color: var(--orange);
+}
+
+.retail-pay-methods svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.retail-set-modal label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.retail-set-modal input,
+.retail-set-modal select {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 1.5px solid #cfe0e3;
+  border-radius: 14px;
+  background: #f7fafa;
+  font: inherit;
+  font-weight: 500;
+}
+
+.retail-set-results,
+.retail-set-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: auto;
+  max-height: 11rem;
+}
+
+.retail-set-results button,
+.retail-set-lines li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+
+.retail-set-results li:last-child button,
+.retail-set-lines li:last-child {
+  border-bottom: 0;
+}
+
+.retail-set-results button {
+  cursor: pointer;
+}
+
+.retail-set-results button:hover {
+  background: #f7fafa;
+}
+
+.retail-set-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.retail-set-check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+}
+
 .retail-finder,
 .retail-lines,
 .retail-empty {
@@ -272,13 +379,42 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 1.6rem;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.2rem;
   margin: 0;
   padding: 0.75rem 1.2rem;
   text-align: right;
   background: #fff;
   border-top: 1px solid var(--line);
   box-shadow: 0 -6px 20px rgb(11 79 92 / 6%);
+}
+
+.retail-method-split {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.55rem;
+  padding: 0.35rem 0.45rem 0.35rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: #f7fbfb;
+}
+
+.retail-method-split .retail-split-op {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-end;
+  box-sizing: border-box;
+  height: calc(1.05rem * 1.1);
+  padding-bottom: 0;
+  line-height: 1;
+}
+
+.retail-split-op {
+  color: #8aa0a4;
+  font-weight: 700;
+  line-height: 1.1;
+  padding-bottom: 0.12rem;
 }
 
 .retail-totals-info {
@@ -310,7 +446,24 @@
 
 .retail-total.is-profit strong {
   color: #1c7a4a;
-  font-size: 1.25rem;
+  font-size: 1rem;
+}
+
+.retail-method-split .retail-total strong {
+  font-size: 1.05rem;
+}
+
+.retail-total.is-cash strong {
+  color: var(--teal);
+}
+
+.retail-total.is-nequi strong {
+  color: var(--orange);
+}
+
+.retail-total.is-sold strong {
+  color: var(--deep);
+  font-size: 1.45rem;
 }
 
 .retail-search,
@@ -592,13 +745,82 @@
 .retail-history-list label,
 .retail-history-list .retail-history-row {
   display: grid;
-  grid-template-columns: 1.35rem minmax(7rem, 1.6fr) minmax(6.25rem, 0.8fr) minmax(6.25rem, 0.8fr) minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-columns: 1.35rem minmax(7rem, 0.9fr) minmax(0, 1fr);
   gap: 0.4rem 0.75rem;
   min-width: 0;
   align-items: center;
   padding: 1rem;
   border-bottom: 1px solid var(--line);
   cursor: pointer;
+}
+
+.retail-history-figures {
+  display: grid;
+  grid-template-columns: 5.5rem 6rem 0.9rem 5.5rem 0.9rem 5.5rem;
+  align-items: center;
+  justify-content: end;
+  width: 100%;
+  column-gap: 0.4rem;
+  min-width: 0;
+}
+
+.retail-history-figures .retail-history-metric {
+  display: contents;
+}
+
+.retail-history-figures .is-profit small,
+.retail-history-figures .is-profit strong {
+  grid-column: 1;
+}
+
+.retail-history-figures .is-sold small,
+.retail-history-figures .is-sold strong {
+  grid-column: 2;
+}
+
+.retail-history-figures > .retail-split-op:nth-child(3) {
+  grid-column: 3;
+}
+
+.retail-history-figures .is-cash small,
+.retail-history-figures .is-cash strong {
+  grid-column: 4;
+}
+
+.retail-history-figures > .retail-split-op:nth-child(5) {
+  grid-column: 5;
+}
+
+.retail-history-figures .is-nequi small,
+.retail-history-figures .is-nequi strong {
+  grid-column: 6;
+}
+
+.retail-history-figures small,
+.retail-history-figures strong {
+  justify-self: end;
+}
+
+.retail-history-figures small {
+  grid-row: 1;
+}
+
+.retail-history-figures strong {
+  grid-row: 2;
+  line-height: 1;
+}
+
+.retail-history-figures .retail-split-op {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-row: 2;
+  align-self: center;
+  justify-self: center;
+  height: 1.05rem;
+  padding-bottom: 0;
+  line-height: 1;
+  text-align: center;
 }
 
 .retail-history-list .retail-history-row.is-reviewed::before {
@@ -609,8 +831,22 @@
   background: #f1f8f8;
 }
 
+.retail-select-page input:focus,
+.retail-history-list input:focus {
+  outline: none;
+}
+
 .retail-history-list .retail-history-row.is-reviewed {
+  grid-template-columns: 1.35rem minmax(7rem, 0.8fr) minmax(10rem, 0.9fr) minmax(0, 1.5fr);
   cursor: default;
+}
+
+.retail-review-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  min-width: 0;
 }
 
 .retail-history-list .retail-history-metric,
@@ -618,12 +854,19 @@
   min-width: 0;
 }
 
+.retail-history-list .retail-review-meta {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
 .retail-history-list .retail-history-metric {
   align-items: flex-start;
 }
 
-.retail-history-list .retail-history-metric strong {
-  white-space: nowrap;
+.retail-history-figures .retail-history-metric {
+  align-items: flex-end;
+  text-align: right;
 }
 
 .retail-history-when {
@@ -650,14 +893,28 @@
   bottom: calc(3.34rem + env(safe-area-inset-bottom, 0px));
   left: 0;
   display: flex;
+  flex-wrap: nowrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 1.25rem;
+  gap: 0.85rem;
   padding: 0.7rem 1rem;
   text-align: right;
   background: #fff;
   border-top: 1px solid var(--line);
   box-shadow: 0 -8px 18px rgb(10 79 90 / 8%);
+}
+
+.retail-history-bar .retail-history-info {
+  white-space: nowrap;
+}
+
+.retail-history-bar .retail-history-figures {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.retail-history-bar .btn {
+  white-space: nowrap;
 }
 
 .retail-history-metric {
@@ -676,6 +933,22 @@
 .retail-history-metric strong {
   color: var(--deep);
   font-size: 1.05rem;
+}
+
+.retail-history-metric.is-profit strong {
+  color: #1c7a4a;
+}
+
+.retail-history-metric.is-cash strong {
+  color: var(--teal);
+}
+
+.retail-history-metric.is-nequi strong {
+  color: var(--orange);
+}
+
+.retail-history-metric.is-sold strong {
+  color: var(--deep);
 }
 
 .retail-past .product-admin-pager {
@@ -717,6 +990,14 @@
   font-weight: 700;
 }
 
+.review-confirm .is-sold dd {
+  color: var(--deep);
+}
+
+.review-confirm .is-profit dd {
+  color: #1c7a4a;
+}
+
 .review-confirm dd {
   margin: 0;
   color: var(--deep);
@@ -746,14 +1027,17 @@
   .retail-history-list label,
   .retail-history-list .retail-history-row,
   .retail-history-list .retail-history-row.is-reviewed {
-    grid-template-columns: 1.35rem minmax(0, 1fr) minmax(6.25rem, max-content) minmax(6.25rem, max-content);
+    grid-template-columns: 1.35rem minmax(0, 1fr);
   }
 
-  .retail-history-list .retail-review-meta {
+  .retail-history-list .retail-history-figures,
+  .retail-history-list .retail-history-metric {
     grid-column: 2 / -1;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.15rem 0.45rem;
+    justify-content: flex-start;
+  }
+
+  .retail-history-list .retail-review-block {
+    grid-column: 2;
   }
 }
 
@@ -803,19 +1087,52 @@
   }
 
   .retail-totals-bar {
-    gap: 0.8rem;
+    gap: 0.65rem;
+    justify-content: stretch;
   }
 
-  .retail-total {
-    flex: 1;
+  .retail-totals-bar .retail-method-split {
+    order: 1;
+  }
+
+  .retail-totals-bar .retail-total.is-profit {
+    order: 2;
+    width: 100%;
     align-items: flex-start;
     text-align: left;
+  }
+
+  .retail-totals-bar .retail-method-split {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .retail-history-bar .retail-history-figures,
+  .retail-history-list .retail-history-figures {
+    justify-content: end;
+  }
+
+  .retail-method-split .retail-total {
+    flex: 0 1 auto;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .retail-method-split .retail-total.is-sold strong {
+    font-size: 1.2rem;
   }
 
   .retail-history-list label,
   .retail-history-list .retail-history-row,
   .retail-history-list .retail-history-row.is-reviewed {
     grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .retail-history-list .retail-history-figures,
+  .retail-history-list .retail-history-metric,
+  .retail-history-list .retail-review-block {
+    grid-column: 1 / -1;
   }
 
   .retail-history-list .retail-history-row.is-reviewed {
@@ -827,16 +1144,44 @@
   }
 
   .retail-history-bar {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    gap: 0.55rem;
+    overflow-x: auto;
   }
 
   .retail-history-info,
   .retail-history-bar .btn {
-    width: 100%;
+    width: auto;
   }
 }
 
+.retail-sale-page {
+  padding-bottom: 8rem;
+}
+
+.retail-sale-page .sale-dock {
+  position: fixed;
+  z-index: 5;
+  right: 0;
+  bottom: calc(3.34rem + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  margin: 0;
+  border-radius: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+}
+
 @media (min-width: 48rem) {
+  .retail-sale-page {
+    padding-bottom: 6.5rem;
+  }
+
+  .retail-sale-page .sale-dock {
+    bottom: 0;
+    left: 13rem;
+  }
+
   .retail-totals-bar {
     bottom: 0;
     left: 13rem;

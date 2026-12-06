@@ -5,6 +5,7 @@ import { DeliveryDayCard } from '@/app/DeliveryDayCard';
 import { RetailSection } from '@/modules/retail-sales/adapters/ui/views/RetailSection';
 import { RetailHistoryView } from '@/modules/retail-sales/adapters/ui/views/RetailHistoryView';
 import { RetailTodayView } from '@/modules/retail-sales/adapters/ui/views/RetailTodayView';
+import { RetailCounterSaleView } from '@/modules/retail-sales/adapters/ui/views/RetailCounterSaleView';
 import { SelectedCustomer } from '@/app/SelectedCustomer';
 import type { AppContainer } from '@/app/composition';
 import { CustomerList } from '@/modules/customers/adapters/ui/views/CustomerList';
@@ -449,6 +450,17 @@ export function App({ container }: AppProps) {
             }
           />
           <Route
+            path="/retail-sales/sale"
+            element={
+              <RetailCounterSaleView
+                searchProducts={container.searchRetailProducts}
+                listPaymentMethods={container.listPaymentMethods}
+                addItem={container.addRetailItem}
+                sellSet={container.sellRetailSet}
+              />
+            }
+          />
+          <Route
             path="/retail-sales"
             element={
               <RetailSection>
@@ -458,6 +470,7 @@ export function App({ container }: AppProps) {
                   addItem={container.addRetailItem}
                   setQuantity={container.setRetailItemQuantity}
                   removeItem={container.removeRetailItem}
+                  listPaymentMethods={container.listPaymentMethods}
                 />
               </RetailSection>
             }
