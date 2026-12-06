@@ -1074,6 +1074,35 @@
 }
 
 @media (max-width: 40rem) {
+  .retail-past .product-admin-pager {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .retail-past .product-admin-pager .btn {
+    min-height: 1.9rem;
+    min-width: 0;
+    padding: 0 0.55rem;
+    font-size: 0.75rem;
+  }
+
+  .retail-past .product-admin-pager > span {
+    flex: 0 0 auto;
+    font-size: 0.78rem;
+  }
+
+  .retail-past .product-admin-size {
+    margin-left: auto;
+    flex: 0 0 auto;
+  }
+
+  .retail-past .product-admin-size select {
+    min-height: 1.9rem;
+    padding: 0 0.3rem;
+    font-size: 0.8rem;
+  }
+
   .retail-search,
   .retail-selected,
   .retail-selected .btn {
