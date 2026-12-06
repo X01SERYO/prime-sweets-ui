@@ -2672,12 +2672,34 @@ code {
 
 @media (max-width: 40rem) {
   .retail-head {
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-content: start;
+    column-gap: 0.65rem;
+    row-gap: 0.75rem;
+    margin-bottom: 0;
   }
 
   .retail-head-tools {
-    flex-direction: column;
-    align-items: flex-end;
+    display: contents;
+  }
+
+  .retail-head h1 {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .retail-head-action {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .retail-tabs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
   }
 }
 

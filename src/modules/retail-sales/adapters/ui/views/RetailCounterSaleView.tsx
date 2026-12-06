@@ -51,6 +51,10 @@ export function RetailCounterSaleView({
       }
       setSavedMethodId(paymentMethodId);
       setPaying(false);
+      if (window.matchMedia('(max-width: 40rem)').matches) {
+        navigate('/retail-sales');
+        return;
+      }
       setPrinting(true);
     } catch (caught: unknown) {
       setError(retailErrorKey(caught));

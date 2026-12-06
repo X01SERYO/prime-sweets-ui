@@ -168,7 +168,9 @@ export function RetailHistoryView({
                     {ago === 0 ? `${t('retailDate')} · ` : ''}
                     {formatHeading(item.businessDate, locale)}
                   </strong>
+                  <small className="retail-when-profit-label">{t('retailProfitShort')}</small>
                   <small>{when}</small>
+                  <strong className="retail-when-profit">{formatCurrency(item.totalProfit)}</strong>
                 </span>
                 {status === 'REVIEWED' ? (
                   <span className="retail-review-block">

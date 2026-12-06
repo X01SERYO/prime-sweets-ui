@@ -466,6 +466,26 @@
   font-size: 1.45rem;
 }
 
+.retail-sold-toggle {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+
+.retail-sold-chevron {
+  display: none;
+}
+
+.retail-sold-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+}
+
 .retail-search,
 .retail-selected {
   display: flex;
@@ -886,6 +906,11 @@
   color: var(--muted);
 }
 
+.retail-history-list .retail-when-profit,
+.retail-history-list .retail-when-profit-label {
+  display: none;
+}
+
 .retail-history-bar {
   position: fixed;
   z-index: 5;
@@ -1091,20 +1116,64 @@
     justify-content: stretch;
   }
 
-  .retail-totals-bar .retail-method-split {
-    order: 1;
+  .retail-sold-toggle {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 0.15rem;
+    cursor: pointer;
+  }
+
+  .retail-sold-chevron {
+    display: block;
+    width: 1.05rem;
+    height: 1.05rem;
+    margin-bottom: 0.12rem;
+    color: var(--deep);
+    transition: transform 0.15s ease;
+  }
+
+  .retail-totals-bar.is-split-open .retail-sold-chevron {
+    transform: rotate(90deg);
+  }
+
+  .retail-sold-label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .retail-totals-bar:not(.is-split-open) .is-cash,
+  .retail-totals-bar:not(.is-split-open) .is-nequi,
+  .retail-totals-bar:not(.is-split-open) .retail-split-op {
+    display: none;
+  }
+
+  .retail-totals-bar.is-split-open .retail-total.is-profit {
+    display: none;
+  }
+
+  .retail-totals-bar:not(.is-split-open) {
+    justify-content: flex-end;
+    gap: 0.85rem;
   }
 
   .retail-totals-bar .retail-total.is-profit {
-    order: 2;
-    width: 100%;
-    align-items: flex-start;
-    text-align: left;
+    order: 1;
+    width: auto;
+    align-items: flex-end;
+    text-align: right;
   }
 
   .retail-totals-bar .retail-method-split {
+    order: 2;
+    width: auto;
+    margin-left: 0;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+
+  .retail-totals-bar.is-split-open .retail-method-split {
     width: 100%;
-    flex-wrap: wrap;
     justify-content: space-between;
   }
 
@@ -1121,6 +1190,67 @@
 
   .retail-method-split .retail-total.is-sold strong {
     font-size: 1.2rem;
+  }
+
+  .retail-history-list .retail-history-when {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    justify-items: start;
+    column-gap: 0.75rem;
+    row-gap: 0.1rem;
+    width: 100%;
+  }
+
+  .retail-history-list .retail-when-profit-label,
+  .retail-history-list .retail-when-profit {
+    display: block;
+    justify-self: end;
+    text-align: right;
+    line-height: 1.1;
+  }
+
+  .retail-history-list .retail-when-profit-label {
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+
+  .retail-history-list .retail-when-profit {
+    color: #1c7a4a;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .retail-history-list .retail-history-figures .is-profit {
+    display: none;
+  }
+
+  .retail-history-list .retail-history-figures {
+    grid-template-columns: 6rem 0.9rem 5.5rem 0.9rem 5.5rem;
+  }
+
+  .retail-history-list .retail-history-figures .is-sold small,
+  .retail-history-list .retail-history-figures .is-sold strong {
+    grid-column: 1;
+  }
+
+  .retail-history-list .retail-history-figures > .retail-split-op:nth-child(3) {
+    grid-column: 2;
+  }
+
+  .retail-history-list .retail-history-figures .is-cash small,
+  .retail-history-list .retail-history-figures .is-cash strong {
+    grid-column: 3;
+  }
+
+  .retail-history-list .retail-history-figures > .retail-split-op:nth-child(5) {
+    grid-column: 4;
+  }
+
+  .retail-history-list .retail-history-figures .is-nequi small,
+  .retail-history-list .retail-history-figures .is-nequi strong {
+    grid-column: 5;
   }
 
   .retail-history-list label,
@@ -1141,6 +1271,10 @@
 
   .retail-history-list .retail-history-row.is-reviewed::before {
     content: none;
+  }
+
+  .retail-history-list .retail-review-block {
+    display: none;
   }
 
   .retail-history-bar {
