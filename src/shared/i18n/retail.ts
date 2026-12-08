@@ -3,6 +3,8 @@ import { catalog } from '@/shared/i18n/catalog';
 export const retailMessages = catalog(
   {
     retailTodayTitle: 'Detal de hoy',
+    counterWholesaleTodayTitle: 'Por mayor de hoy',
+    counterWholesaleSale: 'Registrar una venta por mayor',
     retailAddProduct: 'Agregar producto',
     retailInSale: 'En venta',
     retailUnitShort: 'Precio unit.',
@@ -82,6 +84,8 @@ export const retailMessages = catalog(
   },
   {
     retailTodayTitle: 'Today’s retail',
+    counterWholesaleTodayTitle: 'Today’s wholesale',
+    counterWholesaleSale: 'Record a wholesale sale',
     retailAddProduct: 'Add product',
     retailInSale: 'In the sale',
     retailUnitShort: 'Unit price',

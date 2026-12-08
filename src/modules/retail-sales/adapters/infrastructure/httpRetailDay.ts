@@ -1,6 +1,6 @@
 import type { RetailDayPort } from '@/modules/retail-sales/application/ports/retailDay.port';
 import { RetailInvalidError } from '@/modules/retail-sales/domain/errors/retailInvalid.error';
-import type { RetailDayModel, RetailSetSale } from '@/modules/retail-sales/domain/models/retailDay';
+import type { CounterSaleType, RetailDayModel, RetailSetSale } from '@/modules/retail-sales/domain/models/retailDay';
 import { toRetailDay, toRetailDayPage } from '@/modules/retail-sales/adapters/infrastructure/retailDayMapper';
 import { toInvoiceDocument } from '@/modules/fulfillment-output/adapters/infrastructure/invoiceMapper';
 import type { RetailDayPage } from '@/modules/retail-sales/domain/models/retailDay';
@@ -41,25 +41,25 @@ export class HttpRetailDay implements RetailDayPort {
     }
   }
 
-  async addItem(productId: string, quantity: number, paymentMethodId?: string): Promise<RetailDayModel> {
+  async addItem(productId: string, quantity: number, paymentMethodId?: string, saleType?: CounterSaleType): Promise<RetailDayModel> {
     try {
-      return readDay(await this.http.post<Envelope>('/retail-days/today/items', { productId, quantity, paymentMethodId }));
+      return readDay(await this.http.post<Envelope>('/retail-days/today/items', { productId, quantity, paymentMethodId, saleType }));
     } catch (error) {
       rethrow(error);
     }
   }
 
-  async setQuantity(productId: string, quantity: number, paymentMethodId?: string): Promise<RetailDayModel> {
+  async setQuantity(productId: string, quantity: number, paymentMethodId?: string, saleType?: CounterSaleType): Promise<RetailDayModel> {
     try {
       return readDay(
-        await this.http.patch<Envelope>(`/retail-days/today/items/${encodeURIComponent(productId)}`, { quantity, paymentMethodId })
+        await this.http.patch<Envelope>(`/retail-days/today/items/${encodeURIComponent(productId)}`, { quantity, paymentMethodId, saleType })
       );
     } catch (error) {
       rethrow(error);
     }
   }
 
-  async sellSet(input: { paymentMethodId: string; printInvoice: boolean; items: { productId: string; quantity: number }[] }): Promise<RetailSetSale> {
+  async sellSet(input: { paymentMethodId: string; printInvoice: boolean; saleType?: CounterSaleType; items: { productId: string; quantity: number }[] }): Promise<RetailSetSale> {
     try {
       const body = await this.http.post<Envelope>('/retail-days/today/sets', input);
       if (!body || body.success !== true || !body.data || typeof body.data !== 'object') {
@@ -88,7 +88,7 @@ export class HttpRetailDay implements RetailDayPort {
             return [{
               productName: line.productName,
               quantity: Number(line.quantity),
-              retailPrice: Number(line.retailPrice),
+              retailPrice: Number(line.retailPrice ?? line.unitPrice),
               totalPrice: Number(line.totalPrice)
             }];
           })
@@ -105,9 +105,16 @@ export class HttpRetailDay implements RetailDayPort {
     }
   }
 
-  async removeItem(productId: string, paymentMethodId?: string): Promise<RetailDayModel> {
+  async removeItem(productId: string, paymentMethodId?: string, saleType?: CounterSaleType): Promise<RetailDayModel> {
     try {
-      const query = paymentMethodId ? `?paymentMethodId=${encodeURIComponent(paymentMethodId)}` : '';
+      const params = new URLSearchParams();
+      if (paymentMethodId) {
+        params.set('paymentMethodId', paymentMethodId);
+      }
+      if (saleType) {
+        params.set('saleType', saleType);
+      }
+      const query = params.size > 0 ? `?${params.toString()}` : '';
       return readDay(await this.http.delete<Envelope>(`/retail-days/today/items/${encodeURIComponent(productId)}${query}`));
     } catch (error) {
       rethrow(error);

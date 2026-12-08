@@ -122,8 +122,8 @@ export function invoiceSheet(
   </article>`;
 }
 
-export function retailInvoiceDocumentHtml(document: InvoiceDocumentModel, paymentMethod: string): string {
-  const sheet = invoiceSheet(document, { heading: 'Factura al detal', paymentMethod });
+export function retailInvoiceDocumentHtml(document: InvoiceDocumentModel, paymentMethod: string, heading = 'Factura al detal'): string {
+  const sheet = invoiceSheet(document, { heading, paymentMethod });
   return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>${INVOICE_SHEET_CSS}</style></head><body>${sheet}</body></html>`;
 }
 

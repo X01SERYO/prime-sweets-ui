@@ -1,5 +1,5 @@
 import { RetailInvalidError } from '@/modules/retail-sales/domain/errors/retailInvalid.error';
-import type { RetailDayItem, RetailDayModel, RetailDayPage, RetailDayStatus, RetailDaySummary, RetailProductOption } from '@/modules/retail-sales/domain/models/retailDay';
+import type { CounterGroupTotals, CounterSaleType, RetailDayItem, RetailDayModel, RetailDayPage, RetailDayStatus, RetailDaySummary, RetailProductOption } from '@/modules/retail-sales/domain/models/retailDay';
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
@@ -37,7 +37,8 @@ function item(value: unknown): RetailDayItem {
     productCode: text(row.productCode),
     brandName: text(row.brandName),
     productName: text(row.productName),
-    retailPrice: money(row.retailPrice),
+    saleType: saleType(row.saleType),
+    unitPrice: money(row.unitPrice ?? row.retailPrice),
     quantity: row.quantity as number,
     totalPrice: money(row.totalPrice),
     profit: money(row.profit),
@@ -66,6 +67,7 @@ export function toRetailDay(value: unknown): RetailDayModel {
     totalProfit: money(day.totalProfit),
     cashAmount: day.cashAmount === undefined ? money(day.totalAmount) : money(day.cashAmount),
     nequiAmount: day.nequiAmount === undefined ? 0 : money(day.nequiAmount),
+    groups: groups(day.totals),
     items: day.items.map(item)
   };
 }
@@ -80,13 +82,16 @@ export function toRetailProductOption(value: unknown): RetailProductOption {
   }
   const retailPrice = optionalMoney(product.retailPrice);
   const retailCost = optionalMoney(product.retailCost);
+  const wholesaleCost = optionalMoney(product.wholesaleCost);
   return {
     id: product.id,
     code: text(product.code) || text(product.alegraId),
     brandName: text(product.brandName),
     name: text(product.name),
     retailPrice,
-    hasCost: retailCost !== null && retailCost > 0
+    hasCost: retailCost !== null && retailCost > 0,
+    wholesalePrice: optionalMoney(product.wholesalePrice),
+    hasWholesaleCost: wholesaleCost !== null && wholesaleCost > 0
   };
 }
 
@@ -129,4 +134,24 @@ function summary(value: unknown): RetailDaySummary {
 
 function retailStatus(value: unknown): RetailDayStatus | null {
   return value === 'REVIEWED' || value === 'UNREVIEWED' ? value : null;
+}
+
+function saleType(value: unknown): CounterSaleType {
+  return value === 'WHOLESALE' ? 'WHOLESALE' : 'RETAIL';
+}
+
+function groupTotals(value: unknown): CounterGroupTotals {
+  const group = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const byMethod: Record<string, number> = {};
+  if (group.byMethod && typeof group.byMethod === 'object') {
+    for (const [methodId, amount] of Object.entries(group.byMethod as Record<string, unknown>)) {
+      byMethod[methodId] = money(amount);
+    }
+  }
+  return { byMethod, total: money(group.total), profit: money(group.profit) };
+}
+
+function groups(value: unknown): Record<CounterSaleType, CounterGroupTotals> {
+  const totals = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  return { RETAIL: groupTotals(totals.retail), WHOLESALE: groupTotals(totals.wholesale) };
 }

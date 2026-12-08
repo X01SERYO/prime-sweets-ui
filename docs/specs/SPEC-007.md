@@ -13,7 +13,7 @@ Do not copy this into `architecture/`, `model/`, or `flows/` until the screens l
 
 | Area | Today | Change |
 |---|---|---|
-| Home | Wholesale, retail, load, products, purchase orders | Mode choice first. Those entries move under Ruta or Punto de venta as in PDR-007 §6. |
+| Menu | Wholesale, retail, load, products, purchase orders | Wholesale is labeled Ruta. Retail is labeled Punto de venta and unfolds Detal and Por mayor (PDR-007 §6). |
 | `formatQuantity` | `src/shared/domain/quantity.ts` | Load-sheet detail uses one decimal. No local formatter. |
 | Invoice preview | `InvoicePreview`, print disabled when `voided` | Voided preview must load and show `ANULADA`. Share uses the same enabled state as print. |
 | Sale line create | Name formatted in `composeSaleLineName` | Paint the line from the saved sale, not from the raw input. |
@@ -63,12 +63,14 @@ Hide the control when print is disabled (voided or draft). The confirmed image a
 
 ## 8. Modes
 
-- First route after login: two actions, Ruta and Punto de venta.
-- Ruta: existing wholesale home. Back target is the mode choice.
-- Counter home: two summaries from the API (`byMethod` + `total`). CSS grid: two columns from 1280 px, one column below. Retail and wholesale actions, and close.
+- No mode-choice screen. `/` stays Ruta. Menu: Ruta, then Punto de venta with sub-entries Detal and Por mayor, each group unfolds and folds on its own (side menu only).
+- Routes: `/point-of-sale/retail` and `/point-of-sale/retail/sale` (Detal), `/point-of-sale/wholesale` and `/point-of-sale/wholesale/sale` (Por mayor), `/point-of-sale/close` (Cerrar cuentas, shared). `/point-of-sale` opens Detal. The old `/retail-sales…` paths redirect to these. Paths come from `counterPaths.ts`.
+- Below 48 rem (no side menu) the header tabs are Detal · Por mayor · Cerrar cuentas; above, Hoy · Cerrar cuentas. "Nueva venta" opens a small menu (Detal, Por mayor) before entering a sale.
+- `RetailTodayView` and `RetailCounterSaleView` take `saleType` (`RETAIL` | `WHOLESALE`). They show only that group's lines, send `saleType` on every write, and read totals from `day.groups[saleType]` (`byMethod`, `total`, `profit`), mapped from the API `totals`.
+- Price shown and sent per product: `counterPrice(option, saleType)` (retail price or wholesale price). A product without that price cannot be chosen.
+- Cerrar cuentas reads day totals (`totalAmount`, `cashAmount`, `nequiAmount`): both groups together, no split by group yet.
 - Method picker: options from `GET /payment-methods`.
-- Invoice heading: `kind === 'RETAIL'` → "Factura al detal"; otherwise "FACTURA".
-- Wholesale close button `disabled` when the API reports an empty open slice; show the empty-state sentence. Do not rely on the button alone: the API still enforces `NO_SALES_TO_CLOSE`.
+- Invoice heading: Detal → "Factura al detal"; Por mayor → "FACTURA".
 
 ## 9. Accounting
 

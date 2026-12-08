@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { SearchRetailProductsUseCase } from '@/modules/retail-sales/application/use-cases/searchRetailProducts.useCase';
-import type { RetailProductOption } from '@/modules/retail-sales/domain/models/retailDay';
+import { counterPrice, type CounterSaleType, type RetailProductOption } from '@/modules/retail-sales/domain/models/retailDay';
 import { isProductSearchTerm } from '@/modules/catalog/domain/productSearchTerm';
 import { formatCurrency } from '@/shared/domain/money';
 import { formatQuantity } from '@/shared/domain/quantity';
@@ -12,12 +12,14 @@ export function RetailProductPicker({
   searchProducts,
   items,
   onAdd,
-  onChoose
+  onChoose,
+  saleType = 'RETAIL'
 }: {
   searchProducts: SearchRetailProductsUseCase;
   items: { productId: string; quantity: number }[];
   onAdd: (productId: string, quantity: number) => Promise<boolean>;
   onChoose?: (option: RetailProductOption) => Promise<boolean>;
+  saleType?: CounterSaleType;
 }) {
   const { t } = useLocale();
   const listId = useId();
@@ -83,7 +85,7 @@ export function RetailProductPicker({
   }
 
   async function choose(option: RetailProductOption) {
-    if (option.retailPrice === null || option.retailPrice <= 0 || busy) {
+    if (counterPrice(option, saleType) === null || busy) {
       return;
     }
     setBusy(true);
@@ -149,7 +151,8 @@ export function RetailProductPicker({
         <ul id={listId} className="retail-results" role="listbox">
           {results.length === 0 ? <li>{t('retailNoResults')}</li> : null}
           {results.map((option, index) => {
-            const disabled = option.retailPrice === null || option.retailPrice <= 0;
+            const price = counterPrice(option, saleType);
+            const disabled = price === null;
             const inSale = items.find(item => item.productId === option.id);
             return (
               <li key={option.id} role="option" aria-selected={index === active} aria-disabled={disabled}>
@@ -158,7 +161,7 @@ export function RetailProductPicker({
                   <span className="retail-opt-name">{highlight(option.name, query)}</span>
                   {inSale ? <span className="retail-opt-in">{t('retailInSale')} ×{formatQuantity(inSale.quantity)}</span> : <span />}
                   <span className="retail-opt-price">
-                    {option.retailPrice !== null && option.retailPrice > 0 ? formatCurrency(option.retailPrice) : t('retailNoPrice')}
+                    {price !== null ? formatCurrency(price) : t('retailNoPrice')}
                   </span>
                 </button>
               </li>

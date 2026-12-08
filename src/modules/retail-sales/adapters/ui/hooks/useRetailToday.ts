@@ -4,7 +4,7 @@ import type { GetTodayRetailDayUseCase } from '@/modules/retail-sales/applicatio
 import type { RemoveRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/removeRetailItem.useCase';
 import type { SetRetailItemQuantityUseCase } from '@/modules/retail-sales/application/use-cases/setRetailItemQuantity.useCase';
 import { RetailInvalidError } from '@/modules/retail-sales/domain/errors/retailInvalid.error';
-import type { RetailDayModel } from '@/modules/retail-sales/domain/models/retailDay';
+import type { CounterSaleType, RetailDayModel } from '@/modules/retail-sales/domain/models/retailDay';
 import { retailErrorKey } from '@/modules/retail-sales/adapters/ui/hooks/retailErrorKey';
 import type { MessageKey } from '@/shared/i18n/messages';
 
@@ -12,7 +12,8 @@ export function useRetailToday(
   getToday: GetTodayRetailDayUseCase,
   addItem: AddRetailItemUseCase,
   setQuantity: SetRetailItemQuantityUseCase,
-  removeItem: RemoveRetailItemUseCase
+  removeItem: RemoveRetailItemUseCase,
+  saleType: CounterSaleType
 ) {
   const [day, setDay] = useState<RetailDayModel | null>(null);
   const [loading, setLoading] = useState(true);
@@ -88,10 +89,10 @@ export function useRetailToday(
     pendingId,
     highlightId,
     reload: load,
-    add: (productId: string, quantity: number) => change(productId, () => addItem.execute(productId, quantity)),
+    add: (productId: string, quantity: number) => change(productId, () => addItem.execute(productId, quantity, undefined, saleType)),
     setQuantity: (productId: string, quantity: number, paymentMethodId?: string) =>
-      change(productId, () => setQuantity.execute(productId, quantity, paymentMethodId)),
-    remove: (productId: string, paymentMethodId?: string) => change(productId, () => removeItem.execute(productId, paymentMethodId)),
+      change(productId, () => setQuantity.execute(productId, quantity, paymentMethodId, saleType)),
+    remove: (productId: string, paymentMethodId?: string) => change(productId, () => removeItem.execute(productId, paymentMethodId, saleType)),
     replace: apply
   };
 }

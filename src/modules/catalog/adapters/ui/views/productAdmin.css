@@ -32,6 +32,12 @@
   height: 1.1rem;
 }
 
+@media (max-width: 40rem) {
+  .product-admin-actions .product-admin-print {
+    display: none;
+  }
+}
+
 .product-brand-row {
   display: flex;
   align-items: center;

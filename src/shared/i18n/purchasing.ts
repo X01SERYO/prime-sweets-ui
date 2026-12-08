@@ -2,7 +2,7 @@ import { catalog } from '@/shared/i18n/catalog';
 
 export const purchasingMessages = catalog(
   {
-    purchaseSection: 'Pedidos',
+    purchaseSection: 'Compras',
     purchasesEyebrow: 'Gestión de compras',
     suppliersTitle: 'Proveedores',
     suppliersSubtitle: 'Administra tus proveedores y accede rápidamente a sus pedidos.',
@@ -59,7 +59,7 @@ export const purchasingMessages = catalog(
     filterProducts: 'Filtrar por código, marca o nombre'
   },
   {
-    purchaseSection: 'Purchase orders',
+    purchaseSection: 'Purchasing',
     purchasesEyebrow: 'Purchasing',
     suppliersTitle: 'Suppliers',
     suppliersSubtitle: 'Manage your suppliers and open their orders quickly.',

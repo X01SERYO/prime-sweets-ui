@@ -98,7 +98,7 @@ function RetailRow({
         ) : null}
       </span>
       <RetailQuantity value={draft} saved={String(item.quantity)} disabled={pending} minimum={minQuantity} onChange={setDraft} onCommit={value => void commit(value)} />
-      <span className="num retail-unit">{formatCurrency(item.retailPrice)}</span>
+      <span className="num retail-unit">{formatCurrency(item.unitPrice)}</span>
       <span className="num retail-tot">
         <b>{formatCurrency(item.totalPrice)}</b>
       </span>

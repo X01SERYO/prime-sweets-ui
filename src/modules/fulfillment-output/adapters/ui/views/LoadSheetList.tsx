@@ -1,4 +1,4 @@
-import { AlertCircle, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useLoadSheet } from '@/modules/fulfillment-output/adapters/ui/hooks/useLoadSheet';
@@ -203,7 +203,7 @@ export function LoadSheetList({ listLoadSheet }: LoadSheetListProps) {
   return (
     <section className="stack load-sheet">
       <header className="load-sheet-head">
-        <ScreenTitle>{t('loadSheet')}</ScreenTitle>
+        <ScreenTitle icon={ClipboardList}>{t('loadSheet')}</ScreenTitle>
       </header>
 
       <div className="ls-dnav">

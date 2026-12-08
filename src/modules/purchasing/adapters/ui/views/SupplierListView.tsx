@@ -1,4 +1,4 @@
-import { Check, Pencil, Plus, Search, X } from 'lucide-react';
+import { Check, Factory, Pencil, Plus, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type {
@@ -81,7 +81,10 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
       <header className="supplier-heading">
         <div>
           <p className="supplier-eyebrow">{t('purchasesEyebrow')}</p>
-          <h1>{t('suppliersTitle')}</h1>
+          <h1 className="screen-title-with-icon">
+            <Factory className="screen-title-icon" aria-hidden="true" strokeWidth={2} />
+            {t('suppliersTitle')}
+          </h1>
           <p className="supplier-subtitle">{t('suppliersSubtitle')}</p>
         </div>
         <button className="btn supplier-new" type="button" onClick={() => setCreating(open => !open)}>

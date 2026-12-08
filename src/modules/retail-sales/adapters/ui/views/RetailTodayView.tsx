@@ -1,4 +1,3 @@
-import { Plus } from 'lucide-react';
 import type { AddRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/addRetailItem.useCase';
 import type { GetTodayRetailDayUseCase } from '@/modules/retail-sales/application/use-cases/getTodayRetailDay.useCase';
 import type { RemoveRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/removeRetailItem.useCase';
@@ -6,14 +5,14 @@ import type { SearchRetailProductsUseCase } from '@/modules/retail-sales/applica
 import type { SetRetailItemQuantityUseCase } from '@/modules/retail-sales/application/use-cases/setRetailItemQuantity.useCase';
 import { useRetailToday } from '@/modules/retail-sales/adapters/ui/hooks/useRetailToday';
 import { RetailLines } from '@/modules/retail-sales/adapters/ui/views/RetailLines';
-import type { RetailDayItem } from '@/modules/retail-sales/domain/models/retailDay';
+import type { CounterSaleType, RetailDayItem } from '@/modules/retail-sales/domain/models/retailDay';
 import type { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
 import type { PaymentMethodModel } from '@/modules/sales/application/ports/paymentMethod.port';
 import { RetailProductPicker } from '@/modules/retail-sales/adapters/ui/views/RetailProductPicker';
 import { RetailTotals } from '@/modules/retail-sales/adapters/ui/views/RetailTotals';
+import { NewSaleMenu } from '@/modules/retail-sales/adapters/ui/views/NewSaleMenu';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import './retail.css';
@@ -25,6 +24,7 @@ export function RetailTodayView({
   setQuantity,
   removeItem,
   listPaymentMethods,
+  saleType,
 }: {
   getToday: GetTodayRetailDayUseCase;
   searchProducts: SearchRetailProductsUseCase;
@@ -32,9 +32,10 @@ export function RetailTodayView({
   setQuantity: SetRetailItemQuantityUseCase;
   removeItem: RemoveRetailItemUseCase;
   listPaymentMethods: ListPaymentMethodsUseCase;
+  saleType: CounterSaleType;
 }) {
   const { t, locale } = useLocale();
-  const today = useRetailToday(getToday, addItem, setQuantity, removeItem);
+  const today = useRetailToday(getToday, addItem, setQuantity, removeItem, saleType);
   const [methods, setMethods] = useState<PaymentMethodModel[]>([]);
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
   const day = today.day;
@@ -46,6 +47,8 @@ export function RetailTodayView({
   const cashMethodId = methods.find(method => method.code === 'CASH')?.id;
   const nequiMethodId = methods.find(method => method.code === 'NEQUI')?.id;
   const closed = day !== null && !day.editable;
+  const items = day ? day.items.filter(item => item.saleType === saleType) : [];
+  const group = day?.groups[saleType];
 
   return (
     <div className="retail-today">
@@ -80,33 +83,30 @@ export function RetailTodayView({
             <>
               {actionSlot
                 ? createPortal(
-                    <Link className="btn" to="/retail-sales/sale">
-                      <Plus aria-hidden="true" strokeWidth={2.4} />
-                      {t('newSale')}
-                    </Link>,
+                    <NewSaleMenu current={saleType} />,
                     actionSlot
                   )
                 : null}
-              <RetailProductPicker searchProducts={searchProducts} items={day.items} onAdd={today.add} />
+              <RetailProductPicker searchProducts={searchProducts} items={items} onAdd={today.add} saleType={saleType} />
             </>
           )}
-          {day.items.length === 0 ? (
+          {items.length === 0 ? (
             <div className="retail-empty">
               <h3>{t('retailEmptyTitle')}</h3>
               <p>{t('retailEmptyHint')}</p>
             </div>
           ) : null}
-          {day.items.length > 0 && !closed ? (
+          {items.length > 0 && !closed ? (
             <RetailLines
-              items={mergedRetailLines(day.items)}
+              items={mergedRetailLines(items)}
               pendingId={today.pendingId}
               highlightId={today.highlightId}
-              minQuantity={productId => Math.max(1, nequiQuantity(day.items, productId, nequiMethodId))}
+              minQuantity={productId => Math.max(1, nequiQuantity(items, productId, nequiMethodId))}
               onQuantity={async (productId, quantity) => {
                 if (!cashMethodId) {
                   return false;
                 }
-                const lines = day.items.filter(item => item.productId === productId);
+                const lines = items.filter(item => item.productId === productId);
                 const nequi = nequiQuantity(lines, productId, nequiMethodId);
                 const cash = quantity - nequi;
                 if (cash < 0) {
@@ -125,12 +125,12 @@ export function RetailTodayView({
             />
           ) : null}
           <RetailTotals
-            sold={day.totalAmount}
-            cash={day.cashAmount}
-            nequi={day.nequiAmount}
-            profit={day.totalProfit}
-            products={day.items.length}
-            units={day.items.reduce((sum, item) => sum + item.quantity, 0)}
+            sold={group?.total ?? 0}
+            cash={cashMethodId ? group?.byMethod[cashMethodId] ?? 0 : 0}
+            nequi={nequiMethodId ? group?.byMethod[nequiMethodId] ?? 0 : 0}
+            profit={group?.profit ?? 0}
+            products={new Set(items.map(item => item.productId)).size}
+            units={items.reduce((sum, item) => sum + item.quantity, 0)}
           />
         </>
       ) : null}

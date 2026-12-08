@@ -1,6 +1,6 @@
 import type { RetailDayPort } from '@/modules/retail-sales/application/ports/retailDay.port';
 import { RetailInvalidError } from '@/modules/retail-sales/domain/errors/retailInvalid.error';
-import type { RetailDayModel } from '@/modules/retail-sales/domain/models/retailDay';
+import type { CounterSaleType, RetailDayModel } from '@/modules/retail-sales/domain/models/retailDay';
 import { isRetailQuantity } from '@/modules/retail-sales/domain/quantity';
 
 export class SetRetailItemQuantityUseCase {
@@ -10,10 +10,10 @@ export class SetRetailItemQuantityUseCase {
     this.retailDays = retailDays;
   }
 
-  execute(productId: string, quantity: number, paymentMethodId?: string): Promise<RetailDayModel> {
+  execute(productId: string, quantity: number, paymentMethodId?: string, saleType?: CounterSaleType): Promise<RetailDayModel> {
     if (!productId.trim() || !isRetailQuantity(quantity)) {
       return Promise.reject(new RetailInvalidError());
     }
-    return this.retailDays.setQuantity(productId, quantity, paymentMethodId);
+    return this.retailDays.setQuantity(productId, quantity, paymentMethodId, saleType);
   }
 }

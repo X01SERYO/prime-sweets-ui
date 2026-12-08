@@ -1,4 +1,4 @@
-import { Pencil, Plus, Printer, Search } from 'lucide-react';
+import { Boxes, Pencil, Plus, Printer, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { CreateBrandUseCase } from '@/modules/catalog/application/use-cases/createBrand.useCase';
@@ -309,9 +309,9 @@ export function ProductAdmin({
   return (
     <section className="stack">
       <div className="product-admin-heading">
-        <ScreenTitle>{t('products')}</ScreenTitle>
+        <ScreenTitle icon={Boxes}>{t('products')}</ScreenTitle>
         <span className="product-admin-actions">
-          <button className="btn btn-secondary" type="button" disabled={printing} onClick={() => void printList()}>
+          <button className="btn btn-secondary product-admin-print" type="button" disabled={printing} onClick={() => void printList()}>
             <Printer aria-hidden="true" strokeWidth={2.2} />
             {t('printPriceList')}
           </button>

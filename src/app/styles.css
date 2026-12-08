@@ -97,6 +97,19 @@ select {
   min-width: 0;
 }
 
+.screen-title-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.screen-title-icon {
+  flex: 0 0 auto;
+  width: 1.15em;
+  height: 1.15em;
+  color: var(--deep);
+}
+
 .sale-screen {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto;
@@ -2543,7 +2556,8 @@ code {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-.app-nav-sub {
+.app-nav-sub,
+.app-nav a .app-nav-chevron {
   display: none;
 }
 
@@ -2670,12 +2684,17 @@ code {
   color: #fff;
 }
 
+@media (min-width: 48rem) {
+  .retail-tabs {
+    display: none;
+  }
+}
+
 @media (max-width: 40rem) {
   .retail-head {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: start;
     column-gap: 0.65rem;
     row-gap: 0.75rem;
     margin-bottom: 0;
@@ -2688,6 +2707,9 @@ code {
   .retail-head h1 {
     grid-column: 1;
     grid-row: 1;
+    min-width: 0;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
   }
 
   .retail-head-action {
@@ -2700,6 +2722,10 @@ code {
     grid-column: 1 / -1;
     grid-row: 2;
     justify-self: start;
+  }
+
+  .retail-tabs a {
+    padding-inline: 0.85rem;
   }
 }
 
@@ -2740,6 +2766,18 @@ code {
   .app-nav-sub {
     display: flex;
     flex-direction: column;
+  }
+
+  .app-nav a .app-nav-chevron {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+    margin-left: auto;
+    transition: transform 0.15s ease;
+  }
+
+  .app-nav a[aria-expanded='false'] .app-nav-chevron {
+    transform: rotate(-90deg);
   }
 
   .app-nav-sub a {

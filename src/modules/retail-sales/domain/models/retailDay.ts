@@ -2,12 +2,21 @@ import type { InvoiceDocumentModel } from '@/modules/fulfillment-output/domain/m
 
 export type RetailDayStatus = 'UNREVIEWED' | 'REVIEWED';
 
+export type CounterSaleType = 'RETAIL' | 'WHOLESALE';
+
+export interface CounterGroupTotals {
+  byMethod: Record<string, number>;
+  total: number;
+  profit: number;
+}
+
 export interface RetailDayItem {
   productId: string;
   productCode: string;
   brandName: string;
   productName: string;
-  retailPrice: number;
+  saleType: CounterSaleType;
+  unitPrice: number;
   quantity: number;
   totalPrice: number;
   profit: number;
@@ -37,6 +46,7 @@ export interface RetailDayModel {
   totalProfit: number;
   cashAmount: number;
   nequiAmount: number;
+  groups: Record<CounterSaleType, CounterGroupTotals>;
   items: RetailDayItem[];
 }
 
@@ -47,6 +57,13 @@ export interface RetailProductOption {
   name: string;
   retailPrice: number | null;
   hasCost: boolean;
+  wholesalePrice: number | null;
+  hasWholesaleCost: boolean;
+}
+
+export function counterPrice(option: RetailProductOption, saleType: CounterSaleType): number | null {
+  const price = saleType === 'WHOLESALE' ? option.wholesalePrice : option.retailPrice;
+  return price !== null && price > 0 ? price : null;
 }
 
 export interface RetailDaySummary {

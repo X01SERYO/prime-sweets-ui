@@ -1,22 +1,15 @@
 import assert from 'node:assert/strict';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, test } from 'vitest';
-
-const paymentMethods = new ListPaymentMethodsUseCase({
-  list: async () => [
-    { id: 'cash', code: 'CASH', name: 'Efectivo' },
-    { id: 'nequi', code: 'NEQUI', name: 'Nequi' }
-  ]
-});
 import { MemoryRouter } from 'react-router';
 import { HttpRetailDay } from '@/modules/retail-sales/adapters/infrastructure/httpRetailDay';
 import { HttpRetailProductSearch } from '@/modules/retail-sales/adapters/infrastructure/httpRetailProductSearch';
 import { toRetailDay, toRetailDayPage, toRetailProductOption } from '@/modules/retail-sales/adapters/infrastructure/retailDayMapper';
+import { counterGroupOfPath, counterSalePath, counterTodayPath } from '@/modules/retail-sales/adapters/ui/counterPaths';
 import { retailErrorKey } from '@/modules/retail-sales/adapters/ui/hooks/retailErrorKey';
 import { RetailHistoryView } from '@/modules/retail-sales/adapters/ui/views/RetailHistoryView';
 import { RetailTodayView } from '@/modules/retail-sales/adapters/ui/views/RetailTodayView';
 import type { RetailDayPort } from '@/modules/retail-sales/application/ports/retailDay.port';
-import { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
 import { AddRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/addRetailItem.useCase';
 import { GetTodayRetailDayUseCase } from '@/modules/retail-sales/application/use-cases/getTodayRetailDay.useCase';
 import { ListRetailDaysUseCase } from '@/modules/retail-sales/application/use-cases/listRetailDays.useCase';
@@ -27,8 +20,16 @@ import { SetRetailItemQuantityUseCase } from '@/modules/retail-sales/application
 import { RetailInvalidError } from '@/modules/retail-sales/domain/errors/retailInvalid.error';
 import type { RetailDayModel, RetailDayPage } from '@/modules/retail-sales/domain/models/retailDay';
 import { parseRetailQuantity } from '@/modules/retail-sales/domain/quantity';
+import { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
 import { LocaleProvider } from '@/shared/i18n/locale';
 import { HttpRequestError, type HttpClient } from '@/shared/infrastructure/http/httpClient';
+
+const paymentMethods = new ListPaymentMethodsUseCase({
+  list: async () => [
+    { id: 'cash', code: 'CASH', name: 'Efectivo' },
+    { id: 'nequi', code: 'NEQUI', name: 'Nequi' }
+  ]
+});
 
 const day: RetailDayModel = {
   id: 'd1',
@@ -45,7 +46,8 @@ const day: RetailDayModel = {
       productCode: 'A1',
       brandName: 'ACME',
       productName: 'SODA',
-      retailPrice: 500,
+      saleType: 'RETAIL',
+      unitPrice: 500,
       quantity: 2,
       totalPrice: 1000,
       profit: 200,
@@ -54,7 +56,11 @@ const day: RetailDayModel = {
     }
   ],
   cashAmount: 1000,
-  nequiAmount: 0
+  nequiAmount: 0,
+  groups: {
+    RETAIL: { byMethod: { cash: 1000 }, total: 1000, profit: 200 },
+    WHOLESALE: { byMethod: {}, total: 0, profit: 0 }
+  }
 };
 
 const page: RetailDayPage = {
@@ -151,6 +157,7 @@ test('today retail screen adds, changes, and removes a product', async () => {
   render(
     <LocaleProvider>
       <RetailTodayView
+        saleType="RETAIL"
         getToday={new GetTodayRetailDayUseCase(memory)}
         searchProducts={new SearchRetailProductsUseCase({
           search: async query => {
@@ -158,12 +165,12 @@ test('today retail screen adds, changes, and removes a product', async () => {
               throw new RetailInvalidError();
             }
             if (query === 'sin') {
-              return [{ id: 'p3', code: 'C3', brandName: 'JET', name: 'SIN', retailPrice: null, hasCost: false }];
+              return [{ id: 'p3', code: 'C3', brandName: 'JET', name: 'SIN', retailPrice: null, hasCost: false, wholesalePrice: null, hasWholesaleCost: false }];
             }
             if (query === 'vac') {
               return [];
             }
-            return [{ id: 'p2', code: 'B2', brandName: 'JET', name: 'CHOC', retailPrice: 1500, hasCost: true }];
+            return [{ id: 'p2', code: 'B2', brandName: 'JET', name: 'CHOC', retailPrice: 1500, hasCost: true, wholesalePrice: 1200, hasWholesaleCost: true }];
           }
         })}
         addItem={new AddRetailItemUseCase(memory)}
@@ -216,6 +223,7 @@ test('retail screens show a closed day and a failed load', async () => {
   render(
     <LocaleProvider>
       <RetailTodayView
+        saleType="RETAIL"
         getToday={new GetTodayRetailDayUseCase(closedPort)}
         searchProducts={new SearchRetailProductsUseCase({ search: async () => [] })}
         addItem={new AddRetailItemUseCase(closedPort)}
@@ -239,6 +247,7 @@ test('retail screens show a closed day and a failed load', async () => {
   render(
     <LocaleProvider>
       <RetailTodayView
+        saleType="RETAIL"
         getToday={new GetTodayRetailDayUseCase(failing)}
         searchProducts={new SearchRetailProductsUseCase({ search: async () => [] })}
         addItem={new AddRetailItemUseCase(failing)}
@@ -262,6 +271,8 @@ test('retail screens show a closed day and a failed load', async () => {
 });
 
 test('retail history selects a day and confirms the review', async () => {
+  HTMLElement.prototype.showPopover = () => undefined;
+  HTMLElement.prototype.hidePopover = () => undefined;
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.open = true;
   };
@@ -278,7 +289,7 @@ test('retail history selects a day and confirms the review', async () => {
   );
   await screen.findByText(/sin revisar/i);
   fireEvent.click(screen.getByRole('checkbox', { name: /seleccionar página/i }));
-  fireEvent.click(screen.getByRole('button', { name: /confirmar revisión/i }));
+  fireEvent.click(screen.getByRole('button', { name: /confirmar \(1\)/i }));
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar revisión' }));
   await screen.findByText(/días revisados/);
   fireEvent.click(screen.getByRole('tab', { name: 'Revisado' }));
@@ -302,7 +313,46 @@ test('retail review reports a day that was already reviewed', async () => {
   );
   await screen.findByText(/seleccionar página/i);
   fireEvent.click(screen.getByRole('checkbox', { name: /seleccionar página/i }));
-  fireEvent.click(screen.getByRole('button', { name: /confirmar revisión/i }));
+  fireEvent.click(screen.getByRole('button', { name: /confirmar \(1\)/i }));
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar revisión' }));
   await screen.findByText(/ya estaba revisado/i);
+});
+
+test('wholesale screen lists only its group and the counter routes match the menu', async () => {
+  assert.equal(counterTodayPath('RETAIL'), '/point-of-sale/retail');
+  assert.equal(counterTodayPath('WHOLESALE'), '/point-of-sale/wholesale');
+  assert.equal(counterSalePath('WHOLESALE'), '/point-of-sale/wholesale/sale');
+  assert.equal(counterGroupOfPath('/point-of-sale/wholesale/sale'), 'WHOLESALE');
+  assert.equal(counterGroupOfPath('/point-of-sale/close'), null);
+
+  const mixed: RetailDayModel = {
+    ...day,
+    items: [
+      day.items[0],
+      { ...day.items[0], productId: 'p9', productCode: 'W9', productName: 'CAJA', saleType: 'WHOLESALE', unitPrice: 800 }
+    ],
+    groups: {
+      RETAIL: day.groups.RETAIL,
+      WHOLESALE: { byMethod: { cash: 800 }, total: 800, profit: 100 }
+    }
+  };
+  const memory = new MemoryRetail();
+  memory.getToday = async () => mixed;
+  render(
+    <MemoryRouter>
+      <LocaleProvider>
+        <RetailTodayView
+          saleType="WHOLESALE"
+          getToday={new GetTodayRetailDayUseCase(memory)}
+          searchProducts={new SearchRetailProductsUseCase({ search: async () => [] })}
+          addItem={new AddRetailItemUseCase(memory)}
+          setQuantity={new SetRetailItemQuantityUseCase(memory)}
+          removeItem={new RemoveRetailItemUseCase(memory)}
+          listPaymentMethods={paymentMethods}
+        />
+      </LocaleProvider>
+    </MemoryRouter>
+  );
+  await screen.findByText('CAJA');
+  assert.equal(screen.queryByText('SODA'), null);
 });

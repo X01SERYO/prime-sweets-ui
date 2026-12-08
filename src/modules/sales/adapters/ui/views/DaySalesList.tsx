@@ -1,4 +1,4 @@
-import { Ban, ChevronLeft, ChevronRight, Eye, Printer, Receipt, Search, Trash2 } from 'lucide-react';
+import { Ban, ChevronLeft, ChevronRight, Eye, Printer, Receipt, Search, Trash2, Truck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { usePrintInvoices } from '@/modules/fulfillment-output/adapters/ui/hooks/usePrintInvoices';
@@ -140,7 +140,7 @@ export function DaySalesList({ deliveryDate, listDeliverySales, voidSale, delete
 
   return (
     <section className="stack deliveries">
-      <ScreenTitle>{t('deliverySales')}</ScreenTitle>
+      <ScreenTitle icon={Truck}>{t('deliverySales')}</ScreenTitle>
       {deliveryDate ? (
         <div className="dl-dnav">
           <button className="dl-ib" type="button" aria-label={t('previousDay')} onClick={() => shift(-1)}>

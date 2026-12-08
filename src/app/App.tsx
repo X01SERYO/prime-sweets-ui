@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, Route, Routes, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { AppShellNav } from '@/app/AppShell';
@@ -6,6 +7,10 @@ import { RetailSection } from '@/modules/retail-sales/adapters/ui/views/RetailSe
 import { RetailHistoryView } from '@/modules/retail-sales/adapters/ui/views/RetailHistoryView';
 import { RetailTodayView } from '@/modules/retail-sales/adapters/ui/views/RetailTodayView';
 import { RetailCounterSaleView } from '@/modules/retail-sales/adapters/ui/views/RetailCounterSaleView';
+import { COUNTER_CLOSE_PATH, COUNTER_ROOT_PATH, counterSalePath, counterTodayPath } from '@/modules/retail-sales/adapters/ui/counterPaths';
+import type { CounterSaleType } from '@/modules/retail-sales/domain/models/retailDay';
+
+const COUNTER_SALE_TYPES: CounterSaleType[] = ['RETAIL', 'WHOLESALE'];
 import { SelectedCustomer } from '@/app/SelectedCustomer';
 import type { AppContainer } from '@/app/composition';
 import { CustomerList } from '@/modules/customers/adapters/ui/views/CustomerList';
@@ -161,7 +166,7 @@ function SaleSearch({ container }: { container: AppContainer }) {
   );
   return (
     <div className="sale-screen">
-      <ScreenTitle>{t('sale')}</ScreenTitle>
+      <ScreenTitle icon={Plus}>{t('sale')}</ScreenTitle>
       {(!shownCustomerId || changingCustomer) && !draft.loading && !customerLocked ? (
         <SaleCustomerChoice
           searchCustomers={container.searchCustomers}
@@ -441,40 +446,54 @@ export function App({ container }: AppProps) {
               />
             }
           />
+          <Route path={COUNTER_ROOT_PATH} element={<Navigate to={counterTodayPath('RETAIL')} replace />} />
+          <Route path="/retail-sales" element={<Navigate to={counterTodayPath('RETAIL')} replace />} />
+          <Route path="/retail-sales/sale" element={<Navigate to={counterSalePath('RETAIL')} replace />} />
+          <Route path="/retail-sales/wholesale" element={<Navigate to={counterTodayPath('WHOLESALE')} replace />} />
+          <Route path="/retail-sales/wholesale/sale" element={<Navigate to={counterSalePath('WHOLESALE')} replace />} />
+          <Route path="/retail-sales/history" element={<Navigate to={COUNTER_CLOSE_PATH} replace />} />
           <Route
-            path="/retail-sales/history"
+            path={COUNTER_CLOSE_PATH}
             element={
               <RetailSection>
                 <RetailHistoryView listDays={container.listRetailDays} reviewDays={container.reviewRetailDays} />
               </RetailSection>
             }
           />
-          <Route
-            path="/retail-sales/sale"
-            element={
-              <RetailCounterSaleView
-                searchProducts={container.searchRetailProducts}
-                listPaymentMethods={container.listPaymentMethods}
-                addItem={container.addRetailItem}
-                sellSet={container.sellRetailSet}
-              />
-            }
-          />
-          <Route
-            path="/retail-sales"
-            element={
-              <RetailSection>
-                <RetailTodayView
-                  getToday={container.getTodayRetailDay}
+          {COUNTER_SALE_TYPES.flatMap(saleType => [
+            <Route
+              key={`${saleType}-sale`}
+              path={counterSalePath(saleType)}
+              element={
+                <RetailCounterSaleView
+                  key={saleType}
+                  saleType={saleType}
                   searchProducts={container.searchRetailProducts}
-                  addItem={container.addRetailItem}
-                  setQuantity={container.setRetailItemQuantity}
-                  removeItem={container.removeRetailItem}
                   listPaymentMethods={container.listPaymentMethods}
+                  addItem={container.addRetailItem}
+                  sellSet={container.sellRetailSet}
                 />
-              </RetailSection>
-            }
-          />
+              }
+            />,
+            <Route
+              key={`${saleType}-today`}
+              path={counterTodayPath(saleType)}
+              element={
+                <RetailSection saleType={saleType}>
+                  <RetailTodayView
+                    key={saleType}
+                    saleType={saleType}
+                    getToday={container.getTodayRetailDay}
+                    searchProducts={container.searchRetailProducts}
+                    addItem={container.addRetailItem}
+                    setQuantity={container.setRetailItemQuantity}
+                    removeItem={container.removeRetailItem}
+                    listPaymentMethods={container.listPaymentMethods}
+                  />
+                </RetailSection>
+              }
+            />
+          ])}
           <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

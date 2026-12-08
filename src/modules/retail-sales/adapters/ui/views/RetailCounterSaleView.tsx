@@ -7,8 +7,10 @@ import type { SearchRetailProductsUseCase } from '@/modules/retail-sales/applica
 import type { SellRetailSetUseCase } from '@/modules/retail-sales/application/use-cases/sellRetailSet.useCase';
 import { retailInvoiceDocumentHtml } from '@/modules/fulfillment-output/adapters/infrastructure/invoiceSheet';
 import { RetailPayDialog, RetailPrintDialog } from '@/modules/retail-sales/adapters/ui/views/RetailPayDialog';
+import { CounterTitleIcon } from '@/modules/retail-sales/adapters/ui/views/CounterTitleIcon';
 import { RetailProductPicker } from '@/modules/retail-sales/adapters/ui/views/RetailProductPicker';
-import type { RetailProductOption, RetailSetSale } from '@/modules/retail-sales/domain/models/retailDay';
+import { counterPrice, type CounterSaleType, type RetailProductOption, type RetailSetSale } from '@/modules/retail-sales/domain/models/retailDay';
+import { counterTodayPath } from '@/modules/retail-sales/adapters/ui/counterPaths';
 import { isRetailQuantity, parseRetailQuantity } from '@/modules/retail-sales/domain/quantity';
 import { retailErrorKey } from '@/modules/retail-sales/adapters/ui/hooks/retailErrorKey';
 import { formatCurrency } from '@/shared/domain/money';
@@ -25,12 +27,14 @@ export function RetailCounterSaleView({
   searchProducts,
   listPaymentMethods,
   addItem,
-  sellSet
+  sellSet,
+  saleType
 }: {
   searchProducts: SearchRetailProductsUseCase;
   listPaymentMethods: ListPaymentMethodsUseCase;
   addItem: AddRetailItemUseCase;
   sellSet: SellRetailSetUseCase;
+  saleType: CounterSaleType;
 }) {
   const { t } = useLocale();
   const navigate = useNavigate();
@@ -40,19 +44,19 @@ export function RetailCounterSaleView({
   const [savedMethodId, setSavedMethodId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
-  const total = lines.reduce((sum, line) => sum + (line.product.retailPrice ?? 0) * line.quantity, 0);
+  const total = lines.reduce((sum, line) => sum + (counterPrice(line.product, saleType) ?? 0) * line.quantity, 0);
 
   async function saveWithMethod(paymentMethodId: string) {
     setBusy(true);
     setError(null);
     try {
       for (const line of lines) {
-        await addItem.execute(line.product.id, line.quantity, paymentMethodId);
+        await addItem.execute(line.product.id, line.quantity, paymentMethodId, saleType);
       }
       setSavedMethodId(paymentMethodId);
       setPaying(false);
       if (window.matchMedia('(max-width: 40rem)').matches) {
-        navigate('/retail-sales');
+        navigate(counterTodayPath(saleType));
         return;
       }
       setPrinting(true);
@@ -70,13 +74,14 @@ export function RetailCounterSaleView({
         const sold = await sellSet.execute({
           paymentMethodId: savedMethodId,
           printInvoice: true,
+          saleType,
           items: lines.map(line => ({ productId: line.product.id, quantity: line.quantity }))
         });
         if (sold.invoice) {
-          printRetailInvoice(sold);
+          printRetailInvoice(sold, saleType === 'WHOLESALE' ? 'Factura por mayor' : undefined);
         }
       }
-      navigate('/retail-sales');
+      navigate(counterTodayPath(saleType));
     } catch (caught: unknown) {
       setError(retailErrorKey(caught));
       setBusy(false);
@@ -85,9 +90,15 @@ export function RetailCounterSaleView({
 
   return (
     <section className="stack retail-sale-page">
-      <ScreenTitle>{t('retailSellSet')}</ScreenTitle>
+      <ScreenTitle>
+        <span className="counter-title">
+          <CounterTitleIcon saleType={saleType} />
+          {t(saleType === 'WHOLESALE' ? 'counterWholesaleSale' : 'retailSellSet')}
+        </span>
+      </ScreenTitle>
       <RetailProductPicker
         searchProducts={searchProducts}
+        saleType={saleType}
         items={lines.map(line => ({ productId: line.product.id, quantity: line.quantity }))}
         onAdd={async () => false}
         onChoose={async option => {
@@ -115,6 +126,7 @@ export function RetailCounterSaleView({
             <CounterRow
               key={line.product.id}
               line={line}
+              price={counterPrice(line.product, saleType) ?? 0}
               onQuantity={quantity =>
                 setLines(current => current.map(item => (item.product.id === line.product.id ? { ...item, quantity } : item)))
               }
@@ -160,15 +172,16 @@ export function RetailCounterSaleView({
 
 function CounterRow({
   line,
+  price,
   onQuantity,
   onDelete
 }: {
   line: Line;
+  price: number;
   onQuantity: (quantity: number) => void;
   onDelete: () => void;
 }) {
   const { t } = useLocale();
-  const price = line.product.retailPrice ?? 0;
 
   function step(delta: number) {
     const next = line.quantity + delta;
@@ -211,7 +224,7 @@ function CounterRow({
   );
 }
 
-function printRetailInvoice(sold: RetailSetSale): void {
+function printRetailInvoice(sold: RetailSetSale, heading?: string): void {
   if (!sold.invoice) {
     return;
   }
@@ -229,7 +242,7 @@ function printRetailInvoice(sold: RetailSetSale): void {
     return;
   }
   doc.open();
-  doc.write(retailInvoiceDocumentHtml(sold.invoice, sold.ticket.paymentMethodName));
+  doc.write(retailInvoiceDocumentHtml(sold.invoice, sold.ticket.paymentMethodName, heading));
   doc.close();
   void Promise.all([...doc.images].map(image => (image.complete ? Promise.resolve() : new Promise<void>(resolve => {
     image.onload = () => resolve();
