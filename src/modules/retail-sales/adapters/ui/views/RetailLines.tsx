@@ -97,7 +97,7 @@ function RetailRow({
           </span>
         ) : null}
       </span>
-      <RetailQuantity value={draft} disabled={pending} minimum={minQuantity} onChange={setDraft} onCommit={value => void commit(value)} />
+      <RetailQuantity value={draft} saved={String(item.quantity)} disabled={pending} minimum={minQuantity} onChange={setDraft} onCommit={value => void commit(value)} />
       <span className="num retail-unit">{formatCurrency(item.retailPrice)}</span>
       <span className="num retail-tot">
         <b>{formatCurrency(item.totalPrice)}</b>
@@ -111,12 +111,14 @@ function RetailRow({
 
 function RetailQuantity({
   value,
+  saved,
   disabled,
   minimum,
   onChange,
   onCommit
 }: {
   value: string;
+  saved: string;
   disabled?: boolean;
   minimum: number;
   onChange: (value: string) => void;
@@ -124,11 +126,11 @@ function RetailQuantity({
 }) {
   const { t } = useLocale();
   const current = parseRetailQuantity(value);
-  const sent = useRef(value);
+  const sent = useRef(saved);
 
   useEffect(() => {
-    sent.current = value;
-  }, [value]);
+    sent.current = saved;
+  }, [saved]);
 
   function commitOnce(next: string) {
     if (sent.current === next) {
