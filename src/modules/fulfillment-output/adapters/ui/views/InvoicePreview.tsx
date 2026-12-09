@@ -46,7 +46,7 @@ export function InvoicePreview({ saleId, generateInvoice, printInvoices, shareIn
   const loaded = useInvoiceDocument(saleId, generateInvoice);
   const printing = usePrintInvoices(printInvoices);
   const sharing = useShareInvoice(shareInvoice);
-  const shareLabel = sharing.pending ? t('shareInvoiceAgain') : sharesInvoiceOnThisScreen() ? t('shareInvoice') : t('downloadInvoiceImage');
+  const shareLabel = sharesInvoiceOnThisScreen() ? t('shareInvoice') : t('downloadInvoiceImage');
   const document = loaded.document;
   const dialogRef = useRef<HTMLDialogElement>(null);
 

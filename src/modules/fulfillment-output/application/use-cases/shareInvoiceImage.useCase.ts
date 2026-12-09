@@ -13,8 +13,4 @@ export class ShareInvoiceImageUseCase {
   execute(saleId: string): Promise<InvoiceImageResult> {
     return this.generate.execute(saleId).then(() => this.images.publish());
   }
-
-  deliver(): Promise<InvoiceImageResult> {
-    return this.images.shareReady();
-  }
 }
