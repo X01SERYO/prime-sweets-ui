@@ -98,7 +98,7 @@ export function RetailTodayView({
           ) : null}
           {items.length > 0 && !closed ? (
             <RetailLines
-              items={mergedRetailLines(items)}
+              items={orderedRetailLines(items, today.recentIds)}
               pendingId={today.pendingId}
               highlightId={today.highlightId}
               saleType={saleType}
@@ -168,4 +168,18 @@ function mergedRetailLines(items: RetailDayItem[]): RetailDayItem[] {
     });
   }
   return [...rows.values()];
+}
+
+function byProductCode(left: RetailDayItem, right: RetailDayItem): number {
+  return left.productCode.localeCompare(right.productCode, 'es', { numeric: true });
+}
+
+function orderedRetailLines(items: RetailDayItem[], recentIds: string[]): RetailDayItem[] {
+  const merged = mergedRetailLines(items);
+  const recent = new Set(recentIds);
+  const stable = merged.filter(item => !recent.has(item.productId)).sort(byProductCode);
+  const touched = recentIds
+    .map(id => merged.find(item => item.productId === id))
+    .filter((item): item is RetailDayItem => item !== undefined);
+  return [...touched, ...stable];
 }

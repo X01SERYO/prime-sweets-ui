@@ -34,7 +34,7 @@ export function RetailLines({
         <span className="num">{t('retailLineTotal')}</span>
         <span />
       </div>
-      {[...items].reverse().map(item => (
+      {items.map(item => (
         <RetailRow
           key={item.productId}
           item={item}

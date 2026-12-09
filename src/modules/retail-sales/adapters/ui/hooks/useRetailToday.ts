@@ -21,6 +21,7 @@ export function useRetailToday(
   const [notice, setNotice] = useState<MessageKey | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [recentIds, setRecentIds] = useState<string[]>([]);
   const shownDate = useRef<string | null>(null);
 
   const apply = useCallback((next: RetailDayModel) => {
@@ -66,6 +67,7 @@ export function useRetailToday(
       const next = await action();
       apply(next);
       setHighlightId(productId);
+      setRecentIds(current => [productId, ...current.filter(id => id !== productId)]);
       return true;
     } catch (caught) {
       if (caught instanceof RetailInvalidError && caught.code === 'RETAIL_DAY_CLOSED') {
@@ -88,6 +90,7 @@ export function useRetailToday(
     dismissNotice: () => setNotice(null),
     pendingId,
     highlightId,
+    recentIds,
     reload: load,
     add: (productId: string, quantity: number) => change(productId, () => addItem.execute(productId, quantity, undefined, saleType)),
     setQuantity: (productId: string, quantity: number, paymentMethodId?: string) =>
