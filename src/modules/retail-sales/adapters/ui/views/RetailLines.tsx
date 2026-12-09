@@ -1,7 +1,8 @@
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { RetailDayItem } from '@/modules/retail-sales/domain/models/retailDay';
-import { isRetailQuantity, parseRetailQuantity } from '@/modules/retail-sales/domain/quantity';
+import type { CounterSaleType } from '@/modules/retail-sales/domain/models/retailDay';
+import { isCounterQuantity, parseCounterQuantity, sanitizeCounterQuantityInput } from '@/modules/retail-sales/domain/quantity';
 import { formatCurrency } from '@/shared/domain/money';
 import { useLocale } from '@/shared/i18n/useLocale';
 
@@ -11,7 +12,8 @@ export function RetailLines({
   highlightId,
   onQuantity,
   onDelete,
-  minQuantity
+  minQuantity,
+  saleType = 'RETAIL'
 }: {
   items: RetailDayItem[];
   pendingId: string | null;
@@ -19,6 +21,7 @@ export function RetailLines({
   onQuantity: (productId: string, quantity: number) => Promise<boolean>;
   onDelete: (productId: string) => Promise<boolean>;
   minQuantity?: (productId: string) => number;
+  saleType?: CounterSaleType;
 }) {
   const { t } = useLocale();
   return (
@@ -39,7 +42,8 @@ export function RetailLines({
           highlighted={highlightId === item.productId}
           onQuantity={onQuantity}
           onDelete={onDelete}
-          minQuantity={minQuantity?.(item.productId) ?? 1}
+          minQuantity={minQuantity?.(item.productId) ?? (saleType === 'WHOLESALE' ? 0 : 1)}
+          saleType={saleType}
         />
       ))}
     </div>
@@ -52,7 +56,8 @@ function RetailRow({
   highlighted,
   onQuantity,
   onDelete,
-  minQuantity
+  minQuantity,
+  saleType
 }: {
   item: RetailDayItem;
   pending: boolean;
@@ -60,6 +65,7 @@ function RetailRow({
   onQuantity: (productId: string, quantity: number) => Promise<boolean>;
   onDelete: (productId: string) => Promise<boolean>;
   minQuantity: number;
+  saleType: CounterSaleType;
 }) {
   const { t } = useLocale();
   const [draft, setDraft] = useState(String(item.quantity));
@@ -69,7 +75,7 @@ function RetailRow({
   }, [item.quantity]);
 
   async function commit(value: string) {
-    const parsed = parseRetailQuantity(value);
+    const parsed = parseCounterQuantity(value, saleType);
     if (parsed === null || parsed < minQuantity) {
       setDraft(String(item.quantity));
       return;
@@ -97,7 +103,7 @@ function RetailRow({
           </span>
         ) : null}
       </span>
-      <RetailQuantity value={draft} saved={String(item.quantity)} disabled={pending} minimum={minQuantity} onChange={setDraft} onCommit={value => void commit(value)} />
+      <RetailQuantity value={draft} saved={String(item.quantity)} disabled={pending} minimum={minQuantity} saleType={saleType} onChange={setDraft} onCommit={value => void commit(value)} />
       <span className="num retail-unit">{formatCurrency(item.unitPrice)}</span>
       <span className="num retail-tot">
         <b>{formatCurrency(item.totalPrice)}</b>
@@ -114,6 +120,7 @@ function RetailQuantity({
   saved,
   disabled,
   minimum,
+  saleType,
   onChange,
   onCommit
 }: {
@@ -121,11 +128,12 @@ function RetailQuantity({
   saved: string;
   disabled?: boolean;
   minimum: number;
+  saleType: CounterSaleType;
   onChange: (value: string) => void;
   onCommit: (value: string) => void;
 }) {
   const { t } = useLocale();
-  const current = parseRetailQuantity(value);
+  const current = parseCounterQuantity(value, saleType);
   const sent = useRef(saved);
 
   useEffect(() => {
@@ -143,7 +151,7 @@ function RetailQuantity({
   function step(delta: number) {
     const base = current ?? minimum;
     const next = base + delta;
-    if (next < minimum || !isRetailQuantity(next)) {
+    if (next <= 0 || next < minimum || !isCounterQuantity(next, saleType)) {
       return;
     }
     const text = String(next);
@@ -160,15 +168,15 @@ function RetailQuantity({
         }
       }}
     >
-      <button className="btn btn-secondary" type="button" aria-label={t('decreaseQuantity')} disabled={disabled || (current ?? minimum) <= minimum} onClick={() => step(-1)}>
+      <button className="btn btn-secondary" type="button" aria-label={t('decreaseQuantity')} disabled={disabled || (current ?? minimum) - 1 < minimum || (current ?? minimum) - 1 <= 0} onClick={() => step(-1)}>
         −
       </button>
       <input
         value={value}
         disabled={disabled}
-        inputMode="numeric"
+        inputMode={saleType === 'WHOLESALE' ? 'decimal' : 'numeric'}
         aria-label={t('retailQuantity')}
-        onChange={event => onChange(event.target.value)}
+        onChange={event => onChange(sanitizeCounterQuantityInput(event.target.value, saleType))}
         onKeyDown={event => {
           if (event.key === 'Enter') {
             event.currentTarget.blur();

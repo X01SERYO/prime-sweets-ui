@@ -19,7 +19,7 @@ import { SearchRetailProductsUseCase } from '@/modules/retail-sales/application/
 import { SetRetailItemQuantityUseCase } from '@/modules/retail-sales/application/use-cases/setRetailItemQuantity.useCase';
 import { RetailInvalidError } from '@/modules/retail-sales/domain/errors/retailInvalid.error';
 import type { RetailDayModel, RetailDayPage } from '@/modules/retail-sales/domain/models/retailDay';
-import { parseRetailQuantity } from '@/modules/retail-sales/domain/quantity';
+import { parseCounterQuantity, parseRetailQuantity } from '@/modules/retail-sales/domain/quantity';
 import { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
 import { LocaleProvider } from '@/shared/i18n/locale';
 import { HttpRequestError, type HttpClient } from '@/shared/infrastructure/http/httpClient';
@@ -119,6 +119,9 @@ test('retail quantity, mapping, and http reject bad values and map a day', async
   assert.equal(parseRetailQuantity('2'), 2);
   assert.equal(parseRetailQuantity('0'), null);
   assert.equal(parseRetailQuantity('1.5'), null);
+  assert.equal(parseCounterQuantity('1,25', 'WHOLESALE'), 1.25);
+  assert.equal(parseCounterQuantity('1.5', 'RETAIL'), null);
+  assert.equal(parseCounterQuantity('0', 'WHOLESALE'), null);
   assert.equal(toRetailDay(day).items[0].hasCost, false);
   assert.throws(() => toRetailDay(null), RetailInvalidError);
   assert.throws(() => toRetailDay({ ...day, items: [{}] }), RetailInvalidError);

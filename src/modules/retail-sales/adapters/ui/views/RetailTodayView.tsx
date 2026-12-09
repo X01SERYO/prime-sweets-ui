@@ -101,7 +101,11 @@ export function RetailTodayView({
               items={mergedRetailLines(items)}
               pendingId={today.pendingId}
               highlightId={today.highlightId}
-              minQuantity={productId => Math.max(1, nequiQuantity(items, productId, nequiMethodId))}
+              saleType={saleType}
+              minQuantity={productId => {
+                const reserved = nequiQuantity(items, productId, nequiMethodId);
+                return saleType === 'WHOLESALE' ? reserved : Math.max(1, reserved);
+              }}
               onQuantity={async (productId, quantity) => {
                 if (!cashMethodId) {
                   return false;

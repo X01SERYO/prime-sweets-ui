@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
 import type { AddRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/addRetailItem.useCase';
@@ -11,7 +11,7 @@ import { CounterTitleIcon } from '@/modules/retail-sales/adapters/ui/views/Count
 import { RetailProductPicker } from '@/modules/retail-sales/adapters/ui/views/RetailProductPicker';
 import { counterPrice, type CounterSaleType, type RetailProductOption, type RetailSetSale } from '@/modules/retail-sales/domain/models/retailDay';
 import { counterTodayPath } from '@/modules/retail-sales/adapters/ui/counterPaths';
-import { isRetailQuantity, parseRetailQuantity } from '@/modules/retail-sales/domain/quantity';
+import { isCounterQuantity, parseCounterQuantity, sanitizeCounterQuantityInput } from '@/modules/retail-sales/domain/quantity';
 import { retailErrorKey } from '@/modules/retail-sales/adapters/ui/hooks/retailErrorKey';
 import { formatCurrency } from '@/shared/domain/money';
 import { formatQuantity } from '@/shared/domain/quantity';
@@ -127,6 +127,7 @@ export function RetailCounterSaleView({
               key={line.product.id}
               line={line}
               price={counterPrice(line.product, saleType) ?? 0}
+              saleType={saleType}
               onQuantity={quantity =>
                 setLines(current => current.map(item => (item.product.id === line.product.id ? { ...item, quantity } : item)))
               }
@@ -173,19 +174,30 @@ export function RetailCounterSaleView({
 function CounterRow({
   line,
   price,
+  saleType,
   onQuantity,
   onDelete
 }: {
   line: Line;
   price: number;
+  saleType: CounterSaleType;
   onQuantity: (quantity: number) => void;
   onDelete: () => void;
 }) {
   const { t } = useLocale();
+  const [draft, setDraft] = useState(String(line.quantity));
+
+  useEffect(() => {
+    setDraft(current => {
+      const parsed = parseCounterQuantity(current, saleType);
+      return parsed === line.quantity ? current : String(line.quantity);
+    });
+  }, [line.quantity, saleType]);
 
   function step(delta: number) {
-    const next = line.quantity + delta;
-    if (isRetailQuantity(next)) {
+    const next = Math.round((line.quantity + delta) * 1000) / 1000;
+    if (next > 0 && isCounterQuantity(next, saleType)) {
+      setDraft(String(next));
       onQuantity(next);
     }
   }
@@ -195,18 +207,24 @@ function CounterRow({
       <span className="retail-code">{line.product.code}</span>
       <span className="retail-name">{line.product.name || line.product.code}</span>
       <div className="retail-stepper">
-        <button className="btn btn-secondary" type="button" aria-label={t('decreaseQuantity')} disabled={line.quantity <= 1} onClick={() => step(-1)}>
+        <button className="btn btn-secondary" type="button" aria-label={t('decreaseQuantity')} disabled={line.quantity - 1 <= 0} onClick={() => step(-1)}>
           −
         </button>
         <input
-          value={String(line.quantity)}
-          inputMode="numeric"
+          value={draft}
+          inputMode={saleType === 'WHOLESALE' ? 'decimal' : 'numeric'}
           aria-label={t('retailQuantity')}
           onChange={event => {
-            const parsed = parseRetailQuantity(event.target.value);
+            const next = sanitizeCounterQuantityInput(event.target.value, saleType);
+            setDraft(next);
+            const parsed = parseCounterQuantity(next, saleType);
             if (parsed !== null) {
               onQuantity(parsed);
             }
+          }}
+          onBlur={() => {
+            const parsed = parseCounterQuantity(draft, saleType);
+            setDraft(String(parsed ?? line.quantity));
           }}
         />
         <button className="btn btn-secondary" type="button" aria-label={t('increaseQuantity')} onClick={() => step(1)}>
