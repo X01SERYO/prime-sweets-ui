@@ -1,4 +1,5 @@
 import { RetailInvalidError } from '@/modules/retail-sales/domain/errors/retailInvalid.error';
+import { isWholesaleQuantity } from '@/modules/retail-sales/domain/quantity';
 import type { CounterGroupTotals, CounterSaleType, RetailDayItem, RetailDayModel, RetailDayPage, RetailDayStatus, RetailDaySummary, RetailProductOption } from '@/modules/retail-sales/domain/models/retailDay';
 
 function text(value: unknown): string {
@@ -29,7 +30,8 @@ function item(value: unknown): RetailDayItem {
     throw new RetailInvalidError();
   }
   const row = value as Record<string, unknown>;
-  if (typeof row.productId !== 'string' || !Number.isInteger(row.quantity)) {
+  const quantity = typeof row.quantity === 'number' ? row.quantity : Number(row.quantity);
+  if (typeof row.productId !== 'string' || !isWholesaleQuantity(quantity)) {
     throw new RetailInvalidError();
   }
   return {
@@ -39,7 +41,7 @@ function item(value: unknown): RetailDayItem {
     productName: text(row.productName),
     saleType: saleType(row.saleType),
     unitPrice: money(row.unitPrice ?? row.retailPrice),
-    quantity: row.quantity as number,
+    quantity: Math.round(quantity * 1000) / 1000,
     totalPrice: money(row.totalPrice),
     profit: money(row.profit),
     hasCost: row.hasCost === true,

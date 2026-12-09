@@ -123,6 +123,7 @@ test('retail quantity, mapping, and http reject bad values and map a day', async
   assert.equal(parseCounterQuantity('1.5', 'RETAIL'), null);
   assert.equal(parseCounterQuantity('0', 'WHOLESALE'), null);
   assert.equal(toRetailDay(day).items[0].hasCost, false);
+  assert.equal(toRetailDay({ ...day, items: [{ ...day.items[0], quantity: 0.5, saleType: 'WHOLESALE' }] }).items[0].quantity, 0.5);
   assert.throws(() => toRetailDay(null), RetailInvalidError);
   assert.throws(() => toRetailDay({ ...day, items: [{}] }), RetailInvalidError);
   assert.equal(toRetailDayPage(page).total, 1);
