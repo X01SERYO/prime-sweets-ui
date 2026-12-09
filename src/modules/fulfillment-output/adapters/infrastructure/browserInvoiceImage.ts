@@ -88,16 +88,6 @@ async function rasterLogo(dataUrl: string, width: number, height: number): Promi
   return canvas.toDataURL('image/png');
 }
 
-function rasterScale(width: number, height: number): number {
-  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  let scale = typeof memory === 'number' && memory <= 4 ? 1 : 2;
-  const longest = Math.max(width, height, 1);
-  if (longest * scale > 4096) {
-    scale = 4096 / longest;
-  }
-  return scale;
-}
-
 async function toPng(): Promise<Blob> {
   const shown = window.document.querySelector('dialog.invoice-preview-modal .invoice-sheet');
   if (!(shown instanceof HTMLElement)) {
@@ -136,11 +126,7 @@ async function toPng(): Promise<Blob> {
   window.document.body.appendChild(host);
   try {
     await Promise.all([...sheet.querySelectorAll('img')].map(image => whenReady(image)));
-    const canvas = await html2canvas(sheet, {
-      scale: rasterScale(shown.offsetWidth, shown.offsetHeight),
-      backgroundColor: '#ffffff',
-      useCORS: true
-    });
+    const canvas = await html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) {
       throw new Error('png missing');
@@ -160,60 +146,29 @@ function download(blob: Blob, name: string): void {
   URL.revokeObjectURL(url);
 }
 
-function canShareFile(file: File): boolean {
-  return (
-    window.matchMedia('(max-width: 40rem)').matches &&
-    typeof navigator.share === 'function' &&
-    typeof navigator.canShare === 'function' &&
-    navigator.canShare({ files: [file] })
-  );
-}
-
 export class BrowserInvoiceImage implements InvoiceImagePort {
-  private pending: File | null = null;
-
   async publish(): Promise<InvoiceImageResult> {
     const blob = await toPng();
-    const file = new File([blob], fileName(), { type: 'image/png' });
-    if (!canShareFile(file)) {
-      this.pending = null;
-      download(blob, file.name);
-      return 'downloaded';
-    }
-    this.pending = file;
-    try {
-      await navigator.share({ files: [file], title: file.name });
-      this.pending = null;
-      return 'shared';
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        this.pending = null;
+    const name = fileName();
+    const phone = window.matchMedia('(max-width: 40rem)').matches;
+    const file = new File([blob], name, { type: 'image/png' });
+    if (
+      phone &&
+      typeof navigator.share === 'function' &&
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [file] })
+    ) {
+      try {
+        await navigator.share({ files: [file] });
         return 'shared';
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          return 'shared';
+        }
+        throw error;
       }
-      return 'ready';
     }
-  }
-
-  async shareReady(): Promise<InvoiceImageResult> {
-    const file = this.pending;
-    if (!file) {
-      throw new Error('invoice image missing');
-    }
-    if (!canShareFile(file)) {
-      this.pending = null;
-      download(file, file.name);
-      return 'downloaded';
-    }
-    try {
-      await navigator.share({ files: [file], title: file.name });
-      this.pending = null;
-      return 'shared';
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        this.pending = null;
-        return 'shared';
-      }
-      throw error;
-    }
+    download(blob, name);
+    return 'downloaded';
   }
 }

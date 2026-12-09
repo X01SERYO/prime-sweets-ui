@@ -19,7 +19,6 @@ export function sharesInvoiceOnThisScreen(): boolean {
 
 export function useShareInvoice(shareInvoice: ShareInvoiceImageUseCase) {
   const [sharing, setSharing] = useState(false);
-  const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<MessageKey | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
 
@@ -28,13 +27,7 @@ export function useShareInvoice(shareInvoice: ShareInvoiceImageUseCase) {
     setNotice(null);
     setError(null);
     try {
-      const result: InvoiceImageResult = pending ? await shareInvoice.deliver() : await shareInvoice.execute(saleId);
-      if (result === 'ready') {
-        setPending(true);
-        setNotice('invoiceImageReady');
-        return;
-      }
-      setPending(false);
+      const result: InvoiceImageResult = await shareInvoice.execute(saleId);
       if (result === 'copied') {
         setNotice('invoiceImageCopied');
       }
@@ -53,5 +46,5 @@ export function useShareInvoice(shareInvoice: ShareInvoiceImageUseCase) {
     setError(null);
   }
 
-  return { sharing, pending, notice, error, share, dismiss };
+  return { sharing, notice, error, share, dismiss };
 }
