@@ -55,7 +55,7 @@ export function toSale(raw: unknown): SaleModel {
     id: data.id,
     sellerId: typeof data.sellerId === 'string' ? data.sellerId : '',
     customerId: data.customerId,
-    captureDate: typeof data.captureDate === 'string' ? data.captureDate.slice(0, 10) : '',
+    businessDate: typeof data.businessDate === 'string' ? data.businessDate.slice(0, 10) : '',
     deliveryDate: typeof data.deliveryDate === 'string' ? data.deliveryDate.slice(0, 10) : '',
     status,
     invoiceNumber: typeof data.invoiceNumber === 'string' ? data.invoiceNumber : null,

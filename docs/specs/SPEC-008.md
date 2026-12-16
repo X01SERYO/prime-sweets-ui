@@ -22,7 +22,7 @@ Do not copy this into `architecture/`, `model/`, or `flows/` until the screens l
 | Day screen | Picker, lines, stepper (min = Nequi qty computed in client), delete, totals by cash/Nequi ids | Same screen. No minimum: a product has no method. Delete removes the whole line as today, plus a toast of what was removed per method; totals by method code |
 | Close | `/retail-days` | `/business-days`, same statuses and labels |
 | Counter invoice | `retailInvoiceDocumentHtml(document, methodName, heading)` | Same builder, renders `payments[]`; same headings |
-| Ruta sale model | `items[].wholesalePrice`, `wholesaleCost`, `captureDate` | Unchanged (the API keeps the JSON fields) |
+| Ruta sale model | `items[].wholesalePrice`, `wholesaleCost`, `captureDate` | `captureDate` becomes `businessDate`. Price fields stay. |
 | Purchase order sheet | Previous quantity and quantity per product | Supplier screen adds `Inventario anterior` (read-only) and `Inventario actual` (input) per variant, summed on group rows; order detail shows `Inventario`; unused `PurchaseOrderSheetView` removed (§4.1) |
 | Accounting | Disabled menu item | `src/modules/accounting`, route `/accounting`, after owner confirmation |
 

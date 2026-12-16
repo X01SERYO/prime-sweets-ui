@@ -33,7 +33,7 @@ const sale = {
   sellerId: 'u1',
   customerId: 'c1',
   status: 'DRAFT',
-  captureDate: '2026-11-14',
+  businessDate: '2026-11-14',
   deliveryDate: '2026-11-14',
   invoiceNumber: '001',
   totalAmount: 2000,

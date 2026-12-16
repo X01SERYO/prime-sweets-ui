@@ -53,7 +53,7 @@ Approved 2026-12-10 in [PDR-008](../pdrs/PDR-008.md) and [SPEC-008](../specs/SPE
 | Field | Meaning |
 |---|---|
 | `sellerId` | User id stored by the API from the session |
-| `captureDate` | Business day the sale was taken |
+| `businessDate` | Business day the sale was taken |
 | `deliveryDate` | Delivery day. The home, Entregas, and Cargue filter by this date |
 | `status` | `DRAFT`, `CONFIRMED`, or `VOIDED` |
 | `invoiceNumber` | Present after confirmation. Kept when the sale is voided |
