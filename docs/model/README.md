@@ -34,6 +34,14 @@ The search response does not include the brand name. `brandName` from the SPEC i
 
 A non-2xx response throws `HttpRequestError` with `status`, `message`, and `code` when the body sends them. Feature mappers turn the JSON into domain models.
 
+## Approved target (not in the client yet)
+
+Approved 2026-12-10 in [PDR-008](../pdrs/PDR-008.md) and [SPEC-008](../specs/SPEC-008.md), branch `feat/split-payments-sales`.
+
+- `counter-sales` replaces `retail-sales`. `BusinessDay` carries totals per method and, per product, the quantity. A product has no method of its own.
+- `PaymentSplit` (integer cents) checks that the rows of a split payment add up to the total before charging.
+- `SupplierProduct` gains `lastStockQuantity` and `previousStockQuantity` per product and per variant. `PurchaseOrder` gains `stock` per product and variant. The stock is a reference and never enters the order total.
+
 ## Composition
 
 `AppContainer` wires the HTTP client and the use cases for identity, catalog, customers, sales, the load sheet, and invoices. `App` uses those use cases. It does not call the API itself.

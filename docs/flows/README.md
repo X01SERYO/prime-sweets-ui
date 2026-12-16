@@ -55,6 +55,21 @@ Module `purchasing`. Navigation label **Pedidos**.
 4. Totals use only the typed quantities. The client does not send `unitCost`. A saved extra name is sent again as `itemName` so a flavor is not wiped. The table does not edit that name.
 5. Product search links a catalog product. **Quitar** unlinks it.
 
+## Approved target (not in the client yet)
+
+Approved 2026-12-10 in [PDR-008](../pdrs/PDR-008.md) and [SPEC-008](../specs/SPEC-008.md). The seller-facing rules of Punto de venta stay; only the split payment and the stock reference are added.
+
+### Punto de venta
+
+1. **Nueva venta** (detal and por mayor): one tap on a method charges the whole total, as today. **Dividir pago** opens rows with amounts and shows Pagado, Falta, and Sobra. **Cobrar** stays disabled until Falta is 0.
+2. The day screen keeps the picker, the lines, the stepper, and the totals. Lowering a quantity or deleting a line always reduces cash first and Nequi only after cash reaches zero, and a toast says how much left each method.
+3. The invoice is still offered only right after charging, with no number and the same headings. A split sale prints one line per payment.
+4. **Cerrar cuentas** is unchanged. Closing a day keeps its detail.
+
+### Pedidos
+
+`/purchasing/:supplierId` gains two columns before the quantity: **Inventario anterior** (read-only) and **Inventario actual** (optional whole number). A product with variants has one input per variant and shows the sum on its group row. Example: GALLETAS shows 10, with Fresa 2, Limón 5, and Chocolate 3. A variant with stock and quantity 0 is still saved. The order total ignores stock.
+
 ## Still outside this UI
 
 | Area | Where it lives |

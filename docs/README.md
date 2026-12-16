@@ -30,9 +30,12 @@ Business rules (Sales Day, sale totals, invoice numbering, Load Sheet aggregatio
 | [pdrs/PDR-007.md](./pdrs/PDR-007.md) | Screens for the platform adjustments (API PDR-006) | Proposal. Not a description of the running UI. |
 | [specs/SPEC-007.md](./specs/SPEC-007.md) | Implementation guide for UI PDR-007 | Proposed. Do not copy it into architecture, model, or flows until the code lands. |
 | [adrs/ADR-006.md](./adrs/ADR-006.md) | Two modes in one shell; share and loading stay in the UI | Proposed. Binding for PDR-007. |
+| [pdrs/PDR-008.md](./pdrs/PDR-008.md) | Split payments at Punto de venta (all current functions and rules unchanged) and accounting screen (API PDR-007) | Proposal. Branch `feat/split-payments-sales`. Supersedes PDR-007 §6 single-method choice and §7. |
+| [specs/SPEC-008.md](./specs/SPEC-008.md) | Implementation guide for UI PDR-008: endpoint mapping, models, views, removals | Proposed. Do not copy it into architecture, model, or flows until the code lands. |
+| [adrs/ADR-007.md](./adrs/ADR-007.md) | `counter-sales` module replaces `retail-sales`; accounting is a read module | Proposed. Binding for PDR-008. |
 | [architecture/](./architecture/README.md) | C4 model of **the current UI** | Implemented. One C4 set only. |
-| [model/](./model/README.md) | Client structures verified in code | Session, catalog hit, sale, delivery-day row, load sheet, and invoice models. |
-| [flows/](./flows/README.md) | User and application flows verified in code | Login through invoice print. Remaining gaps are listed, not invented. |
+| [model/](./model/README.md) | Client structures verified in code | Session, catalog hit, sale, delivery-day row, load sheet, and invoice models. An "Approved target" section records the PDR-008 models; they are not in the client yet. |
+| [flows/](./flows/README.md) | User and application flows verified in code | Login through invoice print. Remaining gaps are listed, not invented. An "Approved target" section records the PDR-008 counter and stock flows; they are not in the client yet. |
 | [technical-debt.md](./technical-debt.md) | Register of UI technical debt | Active. |
 
 ## Authority

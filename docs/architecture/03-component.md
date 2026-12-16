@@ -50,3 +50,11 @@ src/
 ```
 
 Routes: `/login`, `/`, `/products`, `/products/new`, `/customers`, `/sales`, `/delivery-sales`, `/load-sheets`, `/invoices/:saleId`, `/purchasing`, `/purchasing/:supplierId`. `/` is the week home. `/purchasing/:supplierId?order=` edits the latest order.
+
+## Approved target (not in the client yet)
+
+Approved 2026-12-10 in [ADR-007](../adrs/ADR-007.md) and [SPEC-008](../specs/SPEC-008.md), branch `feat/split-payments-sales`.
+
+- `counter-sales` replaces `retail-sales`. Its day view, new-sale view, and close view keep today's behavior. The payment dialog adds **Dividir pago**, and deleting a line shows a toast with the amount removed per method.
+- `purchasing` gains the stock columns on the supplier screen: **Inventario anterior** (read-only) and **Inventario actual** (input), per variant, with the sum on the product row.
+- `accounting` is a new read module at `/accounting`, added after its content is confirmed (API PDR-007 Q2). The menu item stays disabled until then.
