@@ -41,19 +41,21 @@ export function PurchaseOrderView({ orderId, getPurchaseOrder }: PurchaseOrderVi
                 <th>{t('brand')}</th>
                 <th>{t('lineName')}</th>
                 <th>{t('unitCost')}</th>
+                <th>{t('inventory')}</th>
                 <th>{t('purchaseQuantity')}</th>
                 <th>{t('lineCost')}</th>
               </tr>
             </thead>
             <tbody>
-              {order.lines.map(line => (
-                <tr key={`${line.productId}-${line.itemName}`}>
-                  <td>{line.productCode}</td>
-                  <td>{line.brandName}</td>
-                  <td>{line.itemName}</td>
-                  <td>{formatCurrency(line.unitCost)}</td>
-                  <td>{formatQuantity(line.quantity)}</td>
-                  <td>{formatCurrency(lineCost(line.unitCost, line.quantity))}</td>
+              {detailRows(order).map(row => (
+                <tr key={`${row.productId}-${row.itemName}`}>
+                  <td>{row.productCode}</td>
+                  <td>{row.brandName}</td>
+                  <td>{row.itemName}</td>
+                  <td>{row.unitCost == null ? '' : formatCurrency(row.unitCost)}</td>
+                  <td>{row.stock == null ? '' : formatQuantity(row.stock)}</td>
+                  <td>{row.quantity == null ? '' : formatQuantity(row.quantity)}</td>
+                  <td>{row.unitCost == null || row.quantity == null ? '' : formatCurrency(lineCost(row.unitCost, row.quantity))}</td>
                 </tr>
               ))}
             </tbody>
@@ -67,6 +69,50 @@ export function PurchaseOrderView({ orderId, getPurchaseOrder }: PurchaseOrderVi
       ) : null}
     </section>
   );
+}
+
+function detailRows(order: PurchaseOrder): Array<{
+  productId: string;
+  productCode: string;
+  brandName: string;
+  itemName: string;
+  unitCost: number | null;
+  quantity: number | null;
+  stock: number | null;
+}> {
+  const rows: Array<{
+    productId: string;
+    productCode: string;
+    brandName: string;
+    itemName: string;
+    unitCost: number | null;
+    quantity: number | null;
+    stock: number | null;
+  }> = order.lines.map(line => ({
+    productId: line.productId,
+    productCode: line.productCode,
+    brandName: line.brandName,
+    itemName: line.itemName,
+    unitCost: line.unitCost,
+    quantity: line.quantity,
+    stock: order.stock.find(
+      entry => entry.productId === line.productId && entry.itemName.toLocaleLowerCase('es-CO') === line.itemName.toLocaleLowerCase('es-CO')
+    )?.quantity ?? null
+  }));
+  for (const entry of order.stock) {
+    const key = `${entry.productId}:${entry.itemName.toLocaleLowerCase('es-CO')}`;
+    if (rows.some(row => `${row.productId}:${row.itemName.toLocaleLowerCase('es-CO')}` === key)) continue;
+    rows.push({
+      productId: entry.productId,
+      productCode: entry.productCode,
+      brandName: entry.brandName,
+      itemName: entry.itemName,
+      unitCost: null,
+      quantity: null,
+      stock: entry.quantity
+    });
+  }
+  return rows;
 }
 
 function formatOrderDate(value: string, locale: string): string {

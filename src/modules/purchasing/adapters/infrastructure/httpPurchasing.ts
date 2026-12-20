@@ -47,17 +47,19 @@ export class HttpPurchasing implements PurchasingPort {
   createPurchaseOrder(
     supplierId: string,
     lines: { productId: string; quantity: number; itemName?: string }[],
-    assortment: { productId: string; itemName: string }[]
+    assortment: { productId: string; itemName: string }[],
+    stock: { productId: string; quantity: number; itemName?: string }[] = []
   ): Promise<PurchaseOrder> {
-    return this.readPost('/purchase-orders', { supplierId, lines, assortment }, toPurchaseOrder);
+    return this.readPost('/purchase-orders', { supplierId, lines, assortment, stock }, toPurchaseOrder);
   }
 
   updatePurchaseOrder(
     orderId: string,
     lines: { productId: string; quantity: number; itemName?: string }[],
-    assortment: { productId: string; itemName: string }[]
+    assortment: { productId: string; itemName: string }[],
+    stock: { productId: string; quantity: number; itemName?: string }[] = []
   ): Promise<PurchaseOrder> {
-    return this.readPatch(`/purchase-orders/${encodeURIComponent(orderId)}`, { lines, assortment }, toPurchaseOrder);
+    return this.readPatch(`/purchase-orders/${encodeURIComponent(orderId)}`, { lines, assortment, stock }, toPurchaseOrder);
   }
 
   listPurchaseOrders(supplierId: string, page: number, pageSize: number): Promise<PurchaseOrderPage> {

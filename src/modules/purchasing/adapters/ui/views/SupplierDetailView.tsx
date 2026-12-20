@@ -123,7 +123,7 @@ export function SupplierDetailView({
     }
   }
 
-  function acceptPending(detail: string, quantity: number) {
+  function acceptPending(detail: string, quantity: number, stock = '') {
     if (!pending || !sheet) return;
     const productId = pending.id;
     const apply = () => {
@@ -137,11 +137,11 @@ export function SupplierDetailView({
           return {
             ...current,
             [productId]: lines.map(line =>
-              line.key === same.key ? { ...line, quantity: String(Number(line.quantity) + quantity) } : line
+              line.key === same.key ? { ...line, quantity: String(Number(line.quantity) + quantity), stock: stock || line.stock } : line
             )
           };
         }
-        return { ...current, [productId]: [...lines, { key: crypto.randomUUID(), detail: flavor, quantity: String(quantity) }] };
+        return { ...current, [productId]: [...lines, { key: crypto.randomUUID(), detail: flavor, quantity: String(quantity), stock }] };
       });
       setPending(null);
     };
@@ -193,11 +193,20 @@ export function SupplierDetailView({
         return detail ? [{ productId: product.productId, itemName: detail }] : [];
       })
     );
+    const stock = sheet.products.flatMap(product =>
+      (drafts[product.productId] ?? []).flatMap(line => {
+        if (line.stock.trim() === '') return [];
+        const quantity = Number(line.stock);
+        if (!Number.isInteger(quantity) || quantity < 0) return [];
+        const detail = storedFlavor(product, line.detail);
+        return [{ productId: product.productId, quantity, ...(detail ? { itemName: detail } : {}) }];
+      })
+    );
     try {
       if (editing && orderId) {
-        await updatePurchaseOrder.execute(orderId, lines, assortment);
+        await updatePurchaseOrder.execute(orderId, lines, assortment, stock);
       } else {
-        await createPurchaseOrder.execute(supplierId, lines, assortment);
+        await createPurchaseOrder.execute(supplierId, lines, assortment, stock);
       }
       navigate('/purchasing');
     } catch (caught) {
@@ -248,6 +257,8 @@ export function SupplierDetailView({
                 <th>{t('brand')}</th>
                 <th>{t('lineName')}</th>
                 <th>{t('unitCost')}</th>
+                <th>{t('inventoryPrevious')}</th>
+                <th>{t('inventoryCurrent')}</th>
                 {editing ? (
                   <QtyHead caption={t('previousOrderColumn')} date={previousDate ? columnDate(previousDate, locale) : '—'} />
                 ) : (
@@ -331,10 +342,11 @@ interface DraftLine {
   key: string;
   detail: string;
   quantity: string;
+  stock: string;
 }
 
-function blankLine(detail = ''): DraftLine {
-  return { key: crypto.randomUUID(), detail, quantity: '0' };
+function blankLine(detail = '', stock = ''): DraftLine {
+  return { key: crypto.randomUUID(), detail, quantity: '0', stock };
 }
 
 function flavorName(product: SupplierProduct, detail: string): string {
@@ -359,10 +371,21 @@ function sentence(value: string): string {
   return text.charAt(0).toLocaleUpperCase('es-CO') + text.slice(1);
 }
 
-function storedItems(product: SupplierProduct): { itemName: string; lastQuantity: number | null }[] {
+function storedItems(product: SupplierProduct): SupplierProduct['items'] {
   if ((product.items ?? []).length > 0) return product.items;
   const named = flavorName(product, product.lastItemName ?? '');
-  return named ? [{ itemName: named, lastQuantity: product.lastQuantity }] : [];
+  return named
+    ? [{
+        itemName: named,
+        lastQuantity: product.lastQuantity,
+        lastStockQuantity: product.lastStockQuantity,
+        previousStockQuantity: product.previousStockQuantity
+      }]
+    : [];
+}
+
+function stockText(value: number | null | undefined): string {
+  return value == null ? '' : String(value);
 }
 
 function initialDrafts(products: SupplierProduct[], editing: boolean): Record<string, DraftLine[]> {
@@ -373,17 +396,44 @@ function initialDrafts(products: SupplierProduct[], editing: boolean): Record<st
         return [product.productId, [{
           key: product.productId,
           detail: '',
-          quantity: editing && product.lastQuantity != null ? String(product.lastQuantity) : '0'
+          quantity: editing && product.lastQuantity != null ? String(product.lastQuantity) : '0',
+          stock: editing ? stockText(product.lastStockQuantity) : ''
         }]];
       }
       const onThisOrder = product.lastQuantity != null;
       return [product.productId, items.map(item => ({
         key: `${product.productId}:${item.itemName}`,
         detail: flavorName(product, item.itemName),
-        quantity: editing && onThisOrder && item.lastQuantity != null ? String(item.lastQuantity) : '0'
+        quantity: editing && onThisOrder && item.lastQuantity != null ? String(item.lastQuantity) : '0',
+        stock: editing ? stockText(item.lastStockQuantity) : ''
       }))];
     })
   );
+}
+
+function previousStock(product: SupplierProduct, detail: string, editing: boolean): number | null {
+  const items = storedItems(product);
+  if (items.length === 0) {
+    return editing ? product.previousStockQuantity : product.lastStockQuantity;
+  }
+  const flavor = flavorName(product, detail);
+  const match = items.find(item => flavorName(product, item.itemName).toLocaleLowerCase('es-CO') === flavor.toLocaleLowerCase('es-CO'));
+  if (!match) return null;
+  return editing ? match.previousStockQuantity : match.lastStockQuantity;
+}
+
+function stockSum(values: Array<number | null>): string {
+  const entered = values.filter((value): value is number => value != null);
+  return entered.length === 0 ? '' : String(entered.reduce((sum, value) => sum + value, 0));
+}
+
+function draftStockSum(lines: DraftLine[]): string {
+  const entered = lines.flatMap(line => {
+    if (line.stock.trim() === '') return [];
+    const value = Number(line.stock);
+    return Number.isInteger(value) && value >= 0 ? [value] : [];
+  });
+  return entered.length === 0 ? '' : String(entered.reduce((sum, value) => sum + value, 0));
 }
 
 function isSplit(lines: DraftLine[]): boolean {
@@ -419,6 +469,7 @@ function PurchaseRows({
   const unit = product.unitCost ?? 0;
   if (!split) {
     const line = lines[0];
+    const stockReference = previousStock(product, line.detail, editing);
     return (
       <tr>
         <td>{product.productCode}</td>
@@ -428,6 +479,10 @@ function PurchaseRows({
           {line.detail.trim() ? <em className="line-variant-count">{line.detail.trim()}</em> : null}
         </td>
         <td>{formatCurrency(unit)}</td>
+        <td className="qty-reference">{stockReference == null ? '' : stockReference}</td>
+        <td className="qty-entry">
+          <StockInput label={t('inventoryCurrent')} line={line} onChange={patch => onChange(line.key, patch)} />
+        </td>
         <td className="qty-reference">{reference}</td>
         <td className="qty-entry">
           <QtyInput label={editing ? t('orderBeingEdited') : t('newOrderColumn')} line={line} onChange={patch => onChange(line.key, patch)} />
@@ -463,6 +518,8 @@ function PurchaseRows({
           <em className="line-variant-count">{countLabel}</em>
         </td>
         <td>{formatCurrency(unit)}</td>
+        <td className="qty-reference">{stockSum(lines.map(line => previousStock(product, line.detail, editing)))}</td>
+        <td className="qty-reference">{draftStockSum(lines)}</td>
         <td className="qty-reference">{reference}</td>
         <td className="qty-entry">{summed}</td>
         <td>{formatCurrency(lineCost(unit, summed))}</td>
@@ -478,6 +535,10 @@ function PurchaseRows({
           <td />
           <td className="product-cell">{line.detail.trim() || product.productName}</td>
           <td />
+          <td className="qty-reference">{previousStock(product, line.detail, editing) ?? ''}</td>
+          <td className="qty-entry">
+            <StockInput label={t('inventoryCurrent')} line={line} onChange={patch => onChange(line.key, patch)} />
+          </td>
           <td />
           <td className="qty-entry">
             <QtyInput label={t('purchaseQuantity')} line={line} onChange={patch => onChange(line.key, patch)} />
@@ -514,6 +575,9 @@ function PurchaseCard({
   const reference = editing ? (product.previousQuantity ?? 0) : (product.lastQuantity ?? 0);
   const unit = product.unitCost ?? 0;
   const summed = lines.reduce((sum, line) => sum + lineQuantity(line), 0);
+  const previousStockLabel = split
+    ? stockSum(lines.map(line => previousStock(product, line.detail, editing)))
+    : previousStock(product, lines[0]?.detail ?? '', editing);
   const shown = split && !open ? [] : lines;
   return (
     <li className={split ? 'purchase-card is-group' : 'purchase-card'}>
@@ -524,6 +588,7 @@ function PurchaseCard({
             <em>{lines.length === 1 ? t('variantCountOne') : t('variantCount').replace('{count}', String(lines.length))}</em>
           </span>
           <span>{summed}</span>
+          <span>{draftStockSum(lines)}</span>
           <span>{formatCurrency(lineCost(unit, summed))}</span>
           <ChevronRight aria-hidden="true" strokeWidth={1.8} />
         </button>
@@ -535,8 +600,10 @@ function PurchaseCard({
           <div className="purchase-card-meta">
             <small>{product.productCode} · {product.brandName} · {formatCurrency(unit)}</small>
             <span>{editing ? t('previousOrderColumn') : t('latestOrderColumn')}: {reference}</span>
+            <span>{t('inventoryPrevious')}: {split ? (previousStock(product, line.detail, editing) ?? '') : (previousStockLabel ?? '')}</span>
           </div>
           <div className="purchase-card-qty">
+            <StockInput label={t('inventoryCurrent')} line={line} onChange={patch => onChange(line.key, patch)} />
             <QtyInput label={t('purchaseQuantity')} line={line} onChange={patch => onChange(line.key, patch)} />
             <b>{formatCurrency(lineCost(unit, lineQuantity(line)))}</b>
             <button className="btn btn-secondary" type="button" onClick={() => onRemove(line.key)}>{t('unlinkProduct')}</button>
@@ -558,11 +625,31 @@ function QtyInput({ label, line, onChange }: { label: string; line: DraftLine; o
   );
 }
 
-function OrderLineDialog({ name, onCancel, onAccept }: { name: string; onCancel: () => void; onAccept: (detail: string, quantity: number) => void }) {
+function StockInput({ label, line, onChange }: { label: string; line: DraftLine; onChange: (patch: Partial<DraftLine>) => void }) {
+  return (
+    <input
+      inputMode="numeric"
+      aria-label={label}
+      value={line.stock}
+      onChange={event => onChange({ stock: event.target.value.replace(/\D/g, '') })}
+    />
+  );
+}
+
+function OrderLineDialog({
+  name,
+  onCancel,
+  onAccept
+}: {
+  name: string;
+  onCancel: () => void;
+  onAccept: (detail: string, quantity: number, stock: string) => void;
+}) {
   const { t } = useLocale();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [detail, setDetail] = useState('');
   const [quantity, setQuantity] = useState('1');
+  const [stock, setStock] = useState('');
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || dialog.open) return;
@@ -576,8 +663,9 @@ function OrderLineDialog({ name, onCancel, onAccept }: { name: string; onCancel:
       <form className="pending-line is-dialog" onSubmit={event => {
         event.preventDefault();
         const parsed = Number(quantity);
-        if (!Number.isInteger(parsed) || parsed < 1) return;
-        onAccept(detail, parsed);
+        if (!Number.isInteger(parsed) || parsed < 0) return;
+        if (parsed < 1 && stock.trim() === '') return;
+        onAccept(detail, parsed, stock);
       }}>
         <h2 className="pending-catalog">{name}</h2>
         <div className="pending-fields">
@@ -585,6 +673,8 @@ function OrderLineDialog({ name, onCancel, onAccept }: { name: string; onCancel:
           <span className="pending-qty-label">{t('quantityName')}</span>
           <input id="order-variant" value={detail} placeholder={t('lineVariantPlaceholder')} onChange={event => setDetail(event.target.value)} />
           <input inputMode="numeric" aria-label={t('quantityName')} value={quantity} onChange={event => setQuantity(event.target.value.replace(/\D/g, ''))} />
+          <label htmlFor="order-stock">{t('inventoryCurrent')}</label>
+          <input id="order-stock" inputMode="numeric" aria-label={t('inventoryCurrent')} value={stock} onChange={event => setStock(event.target.value.replace(/\D/g, ''))} />
         </div>
         <div className="pending-actions">
           <button className="btn btn-secondary" type="button" onClick={onCancel}>{t('cancelLine')}</button>

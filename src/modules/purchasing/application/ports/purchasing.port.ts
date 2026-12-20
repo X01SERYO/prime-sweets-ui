@@ -10,12 +10,14 @@ export interface PurchasingPort {
   createPurchaseOrder(
     supplierId: string,
     lines: { productId: string; quantity: number; itemName?: string }[],
-    assortment: { productId: string; itemName: string }[]
+    assortment: { productId: string; itemName: string }[],
+    stock: { productId: string; quantity: number; itemName?: string }[]
   ): Promise<PurchaseOrder>;
   updatePurchaseOrder(
     orderId: string,
     lines: { productId: string; quantity: number; itemName?: string }[],
-    assortment: { productId: string; itemName: string }[]
+    assortment: { productId: string; itemName: string }[],
+    stock: { productId: string; quantity: number; itemName?: string }[]
   ): Promise<PurchaseOrder>;
   listPurchaseOrders(supplierId: string, page: number, pageSize: number): Promise<PurchaseOrderPage>;
   getPurchaseOrder(id: string): Promise<PurchaseOrder>;

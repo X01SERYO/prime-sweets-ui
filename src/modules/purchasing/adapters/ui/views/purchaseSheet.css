@@ -529,7 +529,7 @@ dialog.modal.order-text-modal {
 
 .purchase-card-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto 1.1rem;
+  grid-template-columns: minmax(0, 1fr) auto auto auto 1.1rem;
   gap: 0.35rem;
   align-items: center;
   width: 100%;

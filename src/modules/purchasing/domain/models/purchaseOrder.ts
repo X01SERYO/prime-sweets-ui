@@ -8,10 +8,20 @@ export interface PurchaseOrderLine {
   quantity: number;
 }
 
+export interface PurchaseOrderStock {
+  productId: string;
+  productCode: string;
+  brandName: string;
+  productName: string;
+  itemName: string;
+  quantity: number;
+}
+
 export interface PurchaseOrder {
   id: string;
   supplierId: string;
   lines: PurchaseOrderLine[];
+  stock: PurchaseOrderStock[];
   lineCount: number;
   totalCost: number;
   createdAt: string;

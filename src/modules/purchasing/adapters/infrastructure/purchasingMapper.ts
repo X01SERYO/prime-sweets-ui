@@ -49,11 +49,20 @@ export function toSupplierSheet(value: unknown): SupplierSheet {
         previousQuantity: numberOrNull(product.previousQuantity),
         lastQuantity: numberOrNull(product.lastQuantity),
         lastItemName: product.lastItemName == null ? null : text(product.lastItemName),
+        lastStockQuantity: numberOrNull(product.lastStockQuantity),
+        previousStockQuantity: numberOrNull(product.previousStockQuantity),
         items: Array.isArray(product.items)
           ? product.items.flatMap(entry => {
               const item = record(entry);
               const itemName = text(item.itemName).trim();
-              return itemName ? [{ itemName, lastQuantity: numberOrNull(item.lastQuantity) }] : [];
+              return itemName
+                ? [{
+                    itemName,
+                    lastQuantity: numberOrNull(item.lastQuantity),
+                    lastStockQuantity: numberOrNull(item.lastStockQuantity),
+                    previousStockQuantity: numberOrNull(item.previousStockQuantity)
+                  }]
+                : [];
             })
           : []
       };
@@ -64,6 +73,7 @@ export function toSupplierSheet(value: unknown): SupplierSheet {
 export function toPurchaseOrder(value: unknown): PurchaseOrder {
   const row = record(value);
   const lines = Array.isArray(row.lines) ? row.lines : [];
+  const stock = Array.isArray(row.stock) ? row.stock : [];
   return {
     id: text(row.id),
     supplierId: text(row.supplierId),
@@ -71,6 +81,17 @@ export function toPurchaseOrder(value: unknown): PurchaseOrder {
     totalCost: Number(row.totalCost) || 0,
     createdAt: text(row.createdAt),
     hasLines: row.hasLines !== false && lines.length > 0,
+    stock: stock.map(item => {
+      const entry = record(item);
+      return {
+        productId: text(entry.productId),
+        productCode: text(entry.productCode),
+        brandName: text(entry.brandName),
+        productName: text(entry.productName),
+        itemName: text(entry.itemName),
+        quantity: Number(entry.quantity) || 0
+      };
+    }),
     lines: lines.map(item => {
       const line = record(item);
       return {

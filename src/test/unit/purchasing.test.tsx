@@ -44,6 +44,8 @@ const sheet = {
       previousQuantity: 2,
       lastQuantity: 4,
       lastItemName: 'CHOCO fresa',
+      lastStockQuantity: null,
+      previousStockQuantity: null,
       items: []
     }
   ]
@@ -56,6 +58,7 @@ const order = {
   totalCost: 4000,
   createdAt: '2026-11-15T12:00:00.000Z',
   hasLines: true,
+  stock: [],
   lines: [
     {
       productId: 'p1',
@@ -206,6 +209,7 @@ test('the supplier list creates, renames, and reports a failed load', async () =
 });
 
 test('a new order and the last order save the typed quantity', async () => {
+  let savedStock = 0;
   const search = {
     execute: async () => [{ id: 'p2', code: 'NUE001', name: 'GALLETA', wholesalePrice: 500, retailPrice: 700 }]
   };
@@ -230,6 +234,8 @@ test('a new order and the last order save the typed quantity', async () => {
                   previousQuantity: null,
                   lastQuantity: null,
                   lastItemName: null,
+                  lastStockQuantity: null,
+                  previousStockQuantity: null,
                   items: []
                 }
           )
@@ -247,14 +253,20 @@ test('a new order and the last order save the typed quantity', async () => {
           ]
         })
       }}
-      createPurchaseOrder={{ execute: async () => order }}
+      createPurchaseOrder={{
+        execute: async (_supplierId, _lines, _assortment, stock) => {
+          savedStock = stock?.[0]?.quantity ?? 0;
+          return order;
+        }
+      }}
       updatePurchaseOrder={{ execute: async () => order }}
     />
   );
   await screen.findByText('CHOCO');
   fireEvent.change(screen.getByLabelText('Pedido nuevo'), { target: { value: '3a' } });
+  fireEvent.change(screen.getByLabelText('Inventario actual'), { target: { value: '2' } });
   fireEvent.click(screen.getByRole('button', { name: 'Guardar pedido' }));
-  await screen.findByText('Pedido guardado');
+  await waitFor(() => assert.equal(savedStock, 2));
 });
 
 test('editing the last order and a rejected save show the purchase error', async () => {
