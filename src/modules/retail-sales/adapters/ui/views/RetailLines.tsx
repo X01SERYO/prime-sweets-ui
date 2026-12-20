@@ -12,7 +12,6 @@ export function RetailLines({
   highlightId,
   onQuantity,
   onDelete,
-  minQuantity,
   saleType = 'RETAIL'
 }: {
   items: RetailDayItem[];
@@ -20,7 +19,6 @@ export function RetailLines({
   highlightId: string | null;
   onQuantity: (productId: string, quantity: number) => Promise<boolean>;
   onDelete: (productId: string) => Promise<boolean>;
-  minQuantity?: (productId: string) => number;
   saleType?: CounterSaleType;
 }) {
   const { t } = useLocale();
@@ -42,7 +40,7 @@ export function RetailLines({
           highlighted={highlightId === item.productId}
           onQuantity={onQuantity}
           onDelete={onDelete}
-          minQuantity={minQuantity?.(item.productId) ?? (saleType === 'WHOLESALE' ? 0 : 1)}
+          minQuantity={saleType === 'WHOLESALE' ? 0.001 : 1}
           saleType={saleType}
         />
       ))}

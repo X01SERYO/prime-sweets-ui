@@ -470,7 +470,6 @@ export function App({ container }: AppProps) {
                   saleType={saleType}
                   searchProducts={container.searchRetailProducts}
                   listPaymentMethods={container.listPaymentMethods}
-                  addItem={container.addRetailItem}
                   sellSet={container.sellRetailSet}
                 />
               }

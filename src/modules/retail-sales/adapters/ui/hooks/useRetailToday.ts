@@ -4,7 +4,7 @@ import type { GetTodayRetailDayUseCase } from '@/modules/retail-sales/applicatio
 import type { RemoveRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/removeRetailItem.useCase';
 import type { SetRetailItemQuantityUseCase } from '@/modules/retail-sales/application/use-cases/setRetailItemQuantity.useCase';
 import { RetailInvalidError } from '@/modules/retail-sales/domain/errors/retailInvalid.error';
-import type { CounterSaleType, RetailDayModel } from '@/modules/retail-sales/domain/models/retailDay';
+import type { CounterSaleType, RemovedPayment, RetailDayModel } from '@/modules/retail-sales/domain/models/retailDay';
 import { retailErrorKey } from '@/modules/retail-sales/adapters/ui/hooks/retailErrorKey';
 import type { MessageKey } from '@/shared/i18n/messages';
 
@@ -60,17 +60,18 @@ export function useRetailToday(
     };
   }, [load]);
 
-  async function change(productId: string, action: () => Promise<RetailDayModel>) {
+  async function change(productId: string, action: () => Promise<RetailDayModel | { day: RetailDayModel; removed: RemovedPayment }>) {
     setPendingId(productId);
     setError(null);
     try {
-      const next = await action();
+      const result = await action();
+      const next = 'day' in result ? result.day : result;
       apply(next);
       setHighlightId(productId);
       setRecentIds(current => [productId, ...current.filter(id => id !== productId)]);
-      return true;
+      return 'removed' in result ? result.removed : null;
     } catch (caught) {
-      if (caught instanceof RetailInvalidError && caught.code === 'RETAIL_DAY_CLOSED') {
+      if (caught instanceof RetailInvalidError && caught.code === 'BUSINESS_DAY_CLOSED') {
         setError('retailClosed');
         await load();
       } else {
@@ -92,10 +93,10 @@ export function useRetailToday(
     highlightId,
     recentIds,
     reload: load,
-    add: (productId: string, quantity: number) => change(productId, () => addItem.execute(productId, quantity, undefined, saleType)),
-    setQuantity: (productId: string, quantity: number, paymentMethodId?: string) =>
-      change(productId, () => setQuantity.execute(productId, quantity, paymentMethodId, saleType)),
-    remove: (productId: string, paymentMethodId?: string) => change(productId, () => removeItem.execute(productId, paymentMethodId, saleType)),
+    add: (productId: string, quantity: number) =>
+      change(productId, () => addItem.execute(productId, quantity, saleType)).then(result => result !== false),
+    setQuantity: (productId: string, quantity: number) => change(productId, () => setQuantity.execute(productId, quantity, saleType)),
+    remove: (productId: string) => change(productId, () => removeItem.execute(productId, saleType)),
     replace: apply
   };
 }

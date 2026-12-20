@@ -1,31 +1,22 @@
 import type {
+  CounterChange,
+  CounterSaleResult,
   CounterSaleType,
   RetailDayModel,
-  RetailDayPage,
-  RetailSetSale
+  RetailDayPage
 } from '@/modules/retail-sales/domain/models/retailDay';
 
 export interface RetailDayPort {
   getToday(): Promise<RetailDayModel>;
-  addItem(
-    productId: string,
-    quantity: number,
-    paymentMethodId?: string,
-    saleType?: CounterSaleType
-  ): Promise<RetailDayModel>;
-  setQuantity(
-    productId: string,
-    quantity: number,
-    paymentMethodId?: string,
-    saleType?: CounterSaleType
-  ): Promise<RetailDayModel>;
-  removeItem(productId: string, paymentMethodId?: string, saleType?: CounterSaleType): Promise<RetailDayModel>;
-  sellSet(input: {
-    paymentMethodId: string;
+  addItem(productId: string, quantity: number, saleType?: CounterSaleType): Promise<RetailDayModel>;
+  setQuantity(productId: string, quantity: number, saleType?: CounterSaleType): Promise<CounterChange>;
+  removeItem(productId: string, saleType?: CounterSaleType): Promise<CounterChange>;
+  record(input: {
+    priceList: CounterSaleType;
     printInvoice: boolean;
-    saleType?: CounterSaleType;
     items: { productId: string; quantity: number }[];
-  }): Promise<RetailSetSale>;
+    payments: { paymentMethodId: string; amount: number }[];
+  }): Promise<CounterSaleResult>;
   list(status: 'UNREVIEWED' | 'REVIEWED', page: number, pageSize: number): Promise<RetailDayPage>;
   review(dates: string[]): Promise<void>;
 }

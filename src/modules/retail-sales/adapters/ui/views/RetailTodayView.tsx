@@ -4,6 +4,7 @@ import type { RemoveRetailItemUseCase } from '@/modules/retail-sales/application
 import type { SearchRetailProductsUseCase } from '@/modules/retail-sales/application/use-cases/searchRetailProducts.useCase';
 import type { SetRetailItemQuantityUseCase } from '@/modules/retail-sales/application/use-cases/setRetailItemQuantity.useCase';
 import { useRetailToday } from '@/modules/retail-sales/adapters/ui/hooks/useRetailToday';
+import { removedToast } from '@/modules/retail-sales/adapters/ui/removedToast';
 import { RetailLines } from '@/modules/retail-sales/adapters/ui/views/RetailLines';
 import type { CounterSaleType, RetailDayItem } from '@/modules/retail-sales/domain/models/retailDay';
 import type { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
@@ -14,6 +15,7 @@ import { NewSaleMenu } from '@/modules/retail-sales/adapters/ui/views/NewSaleMen
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocale } from '@/shared/i18n/useLocale';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import './retail.css';
 
@@ -24,7 +26,7 @@ export function RetailTodayView({
   setQuantity,
   removeItem,
   listPaymentMethods,
-  saleType,
+  saleType
 }: {
   getToday: GetTodayRetailDayUseCase;
   searchProducts: SearchRetailProductsUseCase;
@@ -36,19 +38,34 @@ export function RetailTodayView({
 }) {
   const { t, locale } = useLocale();
   const today = useRetailToday(getToday, addItem, setQuantity, removeItem, saleType);
-  const [methods, setMethods] = useState<PaymentMethodModel[]>([]);
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [methods, setMethods] = useState<PaymentMethodModel[]>([]);
   const day = today.day;
 
   useEffect(() => {
     setActionSlot(document.getElementById('retail-today-action'));
     void listPaymentMethods.execute().then(setMethods);
   }, [listPaymentMethods]);
-  const cashMethodId = methods.find(method => method.code === 'CASH')?.id;
-  const nequiMethodId = methods.find(method => method.code === 'NEQUI')?.id;
   const closed = day !== null && !day.editable;
   const items = day ? day.items.filter(item => item.saleType === saleType) : [];
   const group = day?.groups[saleType];
+  const totals = (group?.byMethod.length ? group.byMethod : methods.map(method => ({
+    paymentMethodId: method.id,
+    code: method.code,
+    name: method.name,
+    total: 0
+  })));
+
+  async function showRemoved(result: Awaited<ReturnType<typeof today.remove>>) {
+    if (result !== false && result !== null && result.byMethod.length > 0) {
+      const message = removedToast(result, locale === 'en' ? 'en' : 'es');
+      if (message) {
+        setToast(message);
+      }
+    }
+    return result !== false;
+  }
 
   return (
     <div className="retail-today">
@@ -57,6 +74,7 @@ export function RetailTodayView({
       {today.notice ? (
         <StatusMessage tone="info">{t(today.notice)}</StatusMessage>
       ) : null}
+      {toast ? <ScreenToast tone="info" message={toast} onDone={() => setToast(null)} /> : null}
       {day ? (
         <>
           {closed ? (
@@ -102,36 +120,13 @@ export function RetailTodayView({
               pendingId={today.pendingId}
               highlightId={today.highlightId}
               saleType={saleType}
-              minQuantity={productId => {
-                const reserved = nequiQuantity(items, productId, nequiMethodId);
-                return saleType === 'WHOLESALE' ? reserved : Math.max(1, reserved);
-              }}
-              onQuantity={async (productId, quantity) => {
-                if (!cashMethodId) {
-                  return false;
-                }
-                const lines = items.filter(item => item.productId === productId);
-                const nequi = nequiQuantity(lines, productId, nequiMethodId);
-                const cash = quantity - nequi;
-                if (cash < 0) {
-                  return false;
-                }
-                if (cash === 0) {
-                  return lines.some(item => item.paymentMethodId !== nequiMethodId)
-                    ? today.remove(productId, cashMethodId)
-                    : false;
-                }
-                return lines.some(item => item.paymentMethodId !== nequiMethodId)
-                  ? today.setQuantity(productId, cash, cashMethodId)
-                  : today.add(productId, cash);
-              }}
-              onDelete={productId => today.remove(productId)}
+              onQuantity={async (productId, quantity) => showRemoved(await today.setQuantity(productId, quantity))}
+              onDelete={async productId => showRemoved(await today.remove(productId))}
             />
           ) : null}
           <RetailTotals
             sold={group?.total ?? 0}
-            cash={cashMethodId ? group?.byMethod[cashMethodId] ?? 0 : 0}
-            nequi={nequiMethodId ? group?.byMethod[nequiMethodId] ?? 0 : 0}
+            methods={totals}
             profit={group?.profit ?? 0}
             products={new Set(items.map(item => item.productId)).size}
             units={items.reduce((sum, item) => sum + item.quantity, 0)}
@@ -142,44 +137,15 @@ export function RetailTodayView({
   );
 }
 
-function nequiQuantity(items: RetailDayItem[], productId: string, nequiMethodId?: string): number {
-  if (!nequiMethodId) {
-    return 0;
-  }
-  return items
-    .filter(item => item.productId === productId && item.paymentMethodId === nequiMethodId)
-    .reduce((sum, item) => sum + item.quantity, 0);
-}
-
-function mergedRetailLines(items: RetailDayItem[]): RetailDayItem[] {
-  const rows = new Map<string, RetailDayItem>();
-  for (const item of items) {
-    const current = rows.get(item.productId);
-    if (!current) {
-      rows.set(item.productId, { ...item });
-      continue;
-    }
-    rows.set(item.productId, {
-      ...current,
-      quantity: current.quantity + item.quantity,
-      totalPrice: current.totalPrice + item.totalPrice,
-      profit: current.profit + item.profit,
-      hasCost: current.hasCost && item.hasCost
-    });
-  }
-  return [...rows.values()];
-}
-
 function byProductCode(left: RetailDayItem, right: RetailDayItem): number {
   return left.productCode.localeCompare(right.productCode, 'es', { numeric: true });
 }
 
 function orderedRetailLines(items: RetailDayItem[], recentIds: string[]): RetailDayItem[] {
-  const merged = mergedRetailLines(items);
   const recent = new Set(recentIds);
-  const stable = merged.filter(item => !recent.has(item.productId)).sort(byProductCode);
+  const stable = items.filter(item => !recent.has(item.productId)).sort(byProductCode);
   const touched = recentIds
-    .map(id => merged.find(item => item.productId === id))
+    .map(id => items.find(item => item.productId === id))
     .filter((item): item is RetailDayItem => item !== undefined);
   return [...touched, ...stable];
 }

@@ -10,10 +10,10 @@ export class AddRetailItemUseCase {
     this.retailDays = retailDays;
   }
 
-  execute(productId: string, quantity: number, paymentMethodId?: string, saleType?: CounterSaleType): Promise<RetailDayModel> {
+  execute(productId: string, quantity: number, saleType?: CounterSaleType): Promise<RetailDayModel> {
     if (!productId.trim() || !isCounterQuantity(quantity, saleType)) {
       return Promise.reject(new RetailInvalidError());
     }
-    return this.retailDays.addItem(productId, quantity, paymentMethodId, saleType);
+    return this.retailDays.addItem(productId, quantity, saleType);
   }
 }

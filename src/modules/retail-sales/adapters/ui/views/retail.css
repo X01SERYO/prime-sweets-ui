@@ -58,6 +58,31 @@
   height: 1.6rem;
 }
 
+.retail-split {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.retail-split label {
+  display: grid;
+  grid-template-columns: 1fr 7rem auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.retail-split-status {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-weight: 700;
+}
+
+.retail-method-chunk {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.55rem;
+}
+
 .retail-set-modal label {
   display: flex;
   flex-direction: column;

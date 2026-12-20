@@ -4,10 +4,27 @@ export type RetailDayStatus = 'UNREVIEWED' | 'REVIEWED';
 
 export type CounterSaleType = 'RETAIL' | 'WHOLESALE';
 
+export interface MethodTotal {
+  paymentMethodId: string;
+  code: string;
+  name: string;
+  total: number;
+}
+
 export interface CounterGroupTotals {
-  byMethod: Record<string, number>;
+  byMethod: MethodTotal[];
   total: number;
   profit: number;
+}
+
+export interface RemovedPayment {
+  byMethod: { code: string; name: string; amount: number }[];
+  total: number;
+}
+
+export interface CounterChange {
+  day: RetailDayModel;
+  removed: RemovedPayment;
 }
 
 export interface RetailDayItem {
@@ -24,15 +41,10 @@ export interface RetailDayItem {
   paymentMethodId: string | null;
 }
 
-export interface RetailSetSale {
+export interface CounterSaleResult {
   day: RetailDayModel;
-  ticket: {
-    paymentMethodName: string;
-    printInvoice: boolean;
-    totalAmount: number;
-    items: { productName: string; quantity: number; retailPrice: number; totalPrice: number }[];
-  };
   invoice: InvoiceDocumentModel | null;
+  payments: { name: string; amount: number }[];
 }
 
 export interface RetailDayModel {
@@ -73,6 +85,7 @@ export interface RetailDaySummary {
   totalProfit: number;
   cashAmount: number;
   nequiAmount: number;
+  byMethod: MethodTotal[];
   reviewedAt: string | null;
   reviewedByName: string | null;
 }
@@ -82,4 +95,8 @@ export interface RetailDayPage {
   total: number;
   page: number;
   pageSize: number;
+}
+
+export function methodAmount(methods: MethodTotal[], code: string): number {
+  return methods.find(method => method.code === code)?.total ?? 0;
 }

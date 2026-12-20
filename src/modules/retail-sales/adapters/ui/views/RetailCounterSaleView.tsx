@@ -2,14 +2,13 @@ import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
-import type { AddRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/addRetailItem.useCase';
 import type { SearchRetailProductsUseCase } from '@/modules/retail-sales/application/use-cases/searchRetailProducts.useCase';
 import type { SellRetailSetUseCase } from '@/modules/retail-sales/application/use-cases/sellRetailSet.useCase';
 import { retailInvoiceDocumentHtml } from '@/modules/fulfillment-output/adapters/infrastructure/invoiceSheet';
 import { RetailPayDialog, RetailPrintDialog } from '@/modules/retail-sales/adapters/ui/views/RetailPayDialog';
 import { CounterTitleIcon } from '@/modules/retail-sales/adapters/ui/views/CounterTitleIcon';
 import { RetailProductPicker } from '@/modules/retail-sales/adapters/ui/views/RetailProductPicker';
-import { counterPrice, type CounterSaleType, type RetailProductOption, type RetailSetSale } from '@/modules/retail-sales/domain/models/retailDay';
+import { counterPrice, type CounterSaleResult, type CounterSaleType, type RetailProductOption } from '@/modules/retail-sales/domain/models/retailDay';
 import { counterTodayPath } from '@/modules/retail-sales/adapters/ui/counterPaths';
 import { isCounterQuantity, parseCounterQuantity, sanitizeCounterQuantityInput } from '@/modules/retail-sales/domain/quantity';
 import { retailErrorKey } from '@/modules/retail-sales/adapters/ui/hooks/retailErrorKey';
@@ -22,17 +21,16 @@ import { StatusMessage } from '@/shared/ui/StatusMessage';
 import './retail.css';
 
 type Line = { product: RetailProductOption; quantity: number };
+type Payment = { paymentMethodId: string; amount: number; name: string };
 
 export function RetailCounterSaleView({
   searchProducts,
   listPaymentMethods,
-  addItem,
   sellSet,
   saleType
 }: {
   searchProducts: SearchRetailProductsUseCase;
   listPaymentMethods: ListPaymentMethodsUseCase;
-  addItem: AddRetailItemUseCase;
   sellSet: SellRetailSetUseCase;
   saleType: CounterSaleType;
 }) {
@@ -41,51 +39,40 @@ export function RetailCounterSaleView({
   const [lines, setLines] = useState<Line[]>([]);
   const [paying, setPaying] = useState(false);
   const [printing, setPrinting] = useState(false);
-  const [savedMethodId, setSavedMethodId] = useState('');
+  const [payments, setPayments] = useState<Payment[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const total = lines.reduce((sum, line) => sum + (counterPrice(line.product, saleType) ?? 0) * line.quantity, 0);
 
-  async function saveWithMethod(paymentMethodId: string) {
+  async function record(printInvoice: boolean, chosen: Payment[]) {
     setBusy(true);
     setError(null);
     try {
-      for (const line of lines) {
-        await addItem.execute(line.product.id, line.quantity, paymentMethodId, saleType);
-      }
-      setSavedMethodId(paymentMethodId);
-      setPaying(false);
-      if (window.matchMedia('(max-width: 40rem)').matches) {
-        navigate(counterTodayPath(saleType));
-        return;
-      }
-      setPrinting(true);
-    } catch (caught: unknown) {
-      setError(retailErrorKey(caught));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function finish(printInvoice: boolean) {
-    setBusy(true);
-    try {
-      if (printInvoice) {
-        const sold = await sellSet.execute({
-          paymentMethodId: savedMethodId,
-          printInvoice: true,
-          saleType,
-          items: lines.map(line => ({ productId: line.product.id, quantity: line.quantity }))
-        });
-        if (sold.invoice) {
-          printRetailInvoice(sold, saleType === 'WHOLESALE' ? 'Factura por mayor' : undefined);
-        }
+      const sold = await sellSet.execute({
+        priceList: saleType,
+        printInvoice,
+        items: lines.map(line => ({ productId: line.product.id, quantity: line.quantity })),
+        payments: chosen.map(payment => ({ paymentMethodId: payment.paymentMethodId, amount: payment.amount }))
+      });
+      if (printInvoice && sold.invoice) {
+        printRetailInvoice(sold, chosen, saleType === 'WHOLESALE' ? 'Factura por mayor' : undefined);
       }
       navigate(counterTodayPath(saleType));
     } catch (caught: unknown) {
       setError(retailErrorKey(caught));
       setBusy(false);
+      setPrinting(false);
     }
+  }
+
+  async function saveWithPayments(chosen: Payment[]) {
+    setPayments(chosen);
+    setPaying(false);
+    if (window.matchMedia('(max-width: 40rem)').matches) {
+      await record(false, chosen);
+      return;
+    }
+    setPrinting(true);
   }
 
   return (
@@ -157,16 +144,19 @@ export function RetailCounterSaleView({
       {paying ? (
         <RetailPayDialog
           listPaymentMethods={listPaymentMethods}
+          total={total}
           busy={busy}
           onClose={() => {
             if (!busy) {
               setPaying(false);
             }
           }}
-          onConfirm={paymentMethodId => void saveWithMethod(paymentMethodId)}
+          onConfirm={chosen => void saveWithPayments(chosen)}
         />
       ) : null}
-      {printing ? <RetailPrintDialog busy={busy} onPrint={() => void finish(true)} onSkip={() => void finish(false)} /> : null}
+      {printing ? (
+        <RetailPrintDialog busy={busy} onPrint={() => void record(true, payments)} onSkip={() => void record(false, payments)} />
+      ) : null}
     </section>
   );
 }
@@ -242,7 +232,7 @@ function CounterRow({
   );
 }
 
-function printRetailInvoice(sold: RetailSetSale, heading?: string): void {
+function printRetailInvoice(sold: CounterSaleResult, payments: Payment[], heading?: string): void {
   if (!sold.invoice) {
     return;
   }
@@ -260,7 +250,13 @@ function printRetailInvoice(sold: RetailSetSale, heading?: string): void {
     return;
   }
   doc.open();
-  doc.write(retailInvoiceDocumentHtml(sold.invoice, sold.ticket.paymentMethodName, heading));
+  doc.write(
+    retailInvoiceDocumentHtml(
+      sold.invoice,
+      payments.map(payment => ({ name: payment.name, amount: payment.amount })),
+      heading
+    )
+  );
   doc.close();
   void Promise.all([...doc.images].map(image => (image.complete ? Promise.resolve() : new Promise<void>(resolve => {
     image.onload = () => resolve();

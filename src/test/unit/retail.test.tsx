@@ -31,47 +31,49 @@ const paymentMethods = new ListPaymentMethodsUseCase({
   ]
 });
 
-const day: RetailDayModel = {
-  id: 'd1',
+const cash = { paymentMethodId: 'cash', code: 'CASH', name: 'Efectivo', total: 1000 };
+
+const apiDay = {
   businessDate: '2026-11-14',
   editable: true,
   status: 'UNREVIEWED',
   reviewedAt: null,
   reviewedByName: null,
-  totalAmount: 1000,
-  totalProfit: 200,
-  items: [
-    {
-      productId: 'p1',
-      productCode: 'A1',
-      brandName: 'ACME',
-      productName: 'SODA',
-      saleType: 'RETAIL',
-      unitPrice: 500,
-      quantity: 2,
-      totalPrice: 1000,
-      profit: 200,
-      hasCost: false,
-      paymentMethodId: null
-    }
-  ],
-  cashAmount: 1000,
-  nequiAmount: 0,
-  groups: {
-    RETAIL: { byMethod: { cash: 1000 }, total: 1000, profit: 200 },
-    WHOLESALE: { byMethod: {}, total: 0, profit: 0 }
+  totals: {
+    retail: { byMethod: [cash], total: 1000, profit: 200 },
+    wholesale: { byMethod: [], total: 0, profit: 0 },
+    byMethod: [cash],
+    total: 1000,
+    profit: 200
+  },
+  products: {
+    retail: [
+      {
+        productId: 'p1',
+        productCode: 'A1',
+        brandName: 'ACME',
+        productName: 'SODA',
+        unitPrice: 500,
+        quantity: 2,
+        totalPrice: 1000,
+        profit: 200,
+        hasCost: false
+      }
+    ],
+    wholesale: []
   }
 };
 
-const page: RetailDayPage = {
+const day: RetailDayModel = toRetailDay(apiDay);
+
+const apiPage = {
   items: [
     {
       businessDate: '2026-11-14',
       status: 'UNREVIEWED',
-      totalAmount: 1000,
-      totalProfit: 200,
-      cashAmount: 1000,
-      nequiAmount: 0,
+      total: 1000,
+      profit: 200,
+      byMethod: [cash],
       reviewedAt: null,
       reviewedByName: null
     }
@@ -81,10 +83,12 @@ const page: RetailDayPage = {
   pageSize: 10
 };
 
+const page: RetailDayPage = toRetailDayPage(apiPage);
+
 function http(result: unknown, fail = false): HttpClient {
   const run = async () => {
     if (fail) {
-      throw new HttpRequestError(409, 'closed', 'RETAIL_DAY_CLOSED');
+      throw new HttpRequestError(409, 'closed', 'BUSINESS_DAY_CLOSED');
     }
     return result;
   };
@@ -99,17 +103,20 @@ class MemoryRetail implements RetailDayPort {
     return day;
   }
   async setQuantity() {
-    return day;
+    return { day, removed: { byMethod: [], total: 0 } };
   }
   async removeItem() {
-    return { ...day, items: [] };
+    return {
+      day: { ...day, items: [], groups: { ...day.groups, RETAIL: { byMethod: [], total: 0, profit: 0 } } },
+      removed: { byMethod: [{ code: 'CASH', name: 'Efectivo', amount: 1000 }], total: 1000 }
+    };
   }
   async list() {
     return page;
   }
   async review() {}
-  async sellSet() {
-    return { day, ticket: { paymentMethodName: 'Efectivo', printInvoice: false, totalAmount: 0, items: [] }, invoice: null };
+  async record() {
+    return { day, invoice: null, payments: [] };
   }
 }
 
@@ -122,21 +129,30 @@ test('retail quantity, mapping, and http reject bad values and map a day', async
   assert.equal(parseCounterQuantity('1,25', 'WHOLESALE'), 1.25);
   assert.equal(parseCounterQuantity('1.5', 'RETAIL'), null);
   assert.equal(parseCounterQuantity('0', 'WHOLESALE'), null);
-  assert.equal(toRetailDay(day).items[0].hasCost, false);
-  assert.equal(toRetailDay({ ...day, items: [{ ...day.items[0], quantity: 0.5, saleType: 'WHOLESALE' }] }).items[0].quantity, 0.5);
+  assert.equal(toRetailDay(apiDay).items[0].hasCost, false);
+  assert.equal(
+    toRetailDay({
+      ...apiDay,
+      products: { retail: [], wholesale: [{ ...apiDay.products.retail[0], quantity: 0.5 }] }
+    }).items[0].quantity,
+    0.5
+  );
   assert.throws(() => toRetailDay(null), RetailInvalidError);
-  assert.throws(() => toRetailDay({ ...day, items: [{}] }), RetailInvalidError);
-  assert.equal(toRetailDayPage(page).total, 1);
+  assert.throws(() => toRetailDay({ ...apiDay, products: { retail: [{}], wholesale: [] } }), RetailInvalidError);
+  assert.equal(toRetailDayPage(apiPage).total, 1);
   assert.throws(() => toRetailDayPage({ items: [] }), RetailInvalidError);
   assert.equal(toRetailProductOption({ id: 'p1', code: 'A1', retailPrice: 10, retailCost: 0 }).hasCost, false);
   assert.throws(() => toRetailProductOption(null), RetailInvalidError);
 
-  const client = new HttpRetailDay(http({ success: true, data: day }));
-  assert.equal((await client.getToday()).id, 'd1');
+  const client = new HttpRetailDay(http({ success: true, data: apiDay }));
+  assert.equal((await client.getToday()).businessDate, '2026-11-14');
   assert.equal((await client.addItem('p1', 1)).totalAmount, 1000);
-  assert.equal((await client.setQuantity('p1', 2)).items[0].quantity, 2);
-  assert.equal((await client.removeItem('p1')).id, 'd1');
-  const listed = new HttpRetailDay(http({ success: true, data: page }));
+  const changed = new HttpRetailDay(
+    http({ success: true, data: { day: apiDay, removed: { byMethod: [], total: 0 } } })
+  );
+  assert.equal((await changed.setQuantity('p1', 2)).day.items[0].quantity, 2);
+  assert.equal((await changed.removeItem('p1')).day.businessDate, '2026-11-14');
+  const listed = new HttpRetailDay(http({ success: true, data: apiPage }));
   assert.equal((await listed.list('UNREVIEWED', 1, 10)).items.length, 1);
   await listed.review(['2026-11-14']);
   await assert.rejects(() => new HttpRetailDay(http(null, true)).getToday(), RetailInvalidError);
@@ -152,11 +168,13 @@ test('retail quantity, mapping, and http reject bad values and map a day', async
   await assert.rejects(() => new RemoveRetailItemUseCase(memory).execute(' '), RetailInvalidError);
   await assert.rejects(() => new ReviewRetailDaysUseCase(memory).execute([]), RetailInvalidError);
   assert.equal((await new SearchRetailProductsUseCase({ search: async () => [] }).execute('a')).length, 0);
-  assert.equal(retailErrorKey(new RetailInvalidError('PRODUCT_WITHOUT_RETAIL_PRICE')), 'retailNoPrice');
+  assert.equal(retailErrorKey(new RetailInvalidError('PRODUCT_WITHOUT_PRICE')), 'retailNoPrice');
   assert.equal(retailErrorKey(new Error('x')), 'retailSaveFailed');
 });
 
 test('today retail screen adds, changes, and removes a product', async () => {
+  HTMLElement.prototype.showPopover = () => undefined;
+  HTMLElement.prototype.hidePopover = () => undefined;
   const memory = new MemoryRetail();
   render(
     <LocaleProvider>
@@ -204,14 +222,17 @@ test('today retail screen adds, changes, and removes a product', async () => {
   fireEvent.keyDown(search, { key: 'Escape' });
   fireEvent.keyDown(search, { key: 'Enter' });
   fireEvent.click(await screen.findByRole('button', { name: /CHOC/ }));
+  await screen.findByText('SODA');
   const quantities = screen.getAllByLabelText('Cantidad');
   fireEvent.change(quantities[0], { target: { value: 'x' } });
   fireEvent.blur(quantities[0]);
   fireEvent.change(quantities[0], { target: { value: '4' } });
   fireEvent.keyDown(quantities[0], { key: 'Enter' });
   fireEvent.click(screen.getAllByRole('button', { name: 'Disminuir cantidad' })[0]);
-  fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
   await screen.findByText('SODA');
+  fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
+  await screen.findByText(/Se quitó/);
+  await screen.findByText(/Aún no vendes nada hoy/);
 });
 
 test('retail screens show a closed day and a failed load', async () => {
@@ -243,10 +264,10 @@ test('retail screens show a closed day and a failed load', async () => {
 
   const failing = new MemoryRetail();
   failing.getToday = async () => {
-    throw new RetailInvalidError('RETAIL_DAY_CLOSED');
+    throw new RetailInvalidError('BUSINESS_DAY_CLOSED');
   };
   failing.list = async () => {
-    throw new RetailInvalidError('RETAIL_DAY_ALREADY_REVIEWED');
+    throw new RetailInvalidError('BUSINESS_DAY_ALREADY_REVIEWED');
   };
   render(
     <LocaleProvider>
@@ -306,7 +327,7 @@ test('retail review reports a day that was already reviewed', async () => {
   };
   const memory = new MemoryRetail();
   memory.review = async () => {
-    throw new RetailInvalidError('RETAIL_DAY_ALREADY_REVIEWED');
+    throw new RetailInvalidError('BUSINESS_DAY_ALREADY_REVIEWED');
   };
   render(
     <MemoryRouter>
@@ -337,7 +358,7 @@ test('wholesale screen lists only its group and the counter routes match the men
     ],
     groups: {
       RETAIL: day.groups.RETAIL,
-      WHOLESALE: { byMethod: { cash: 800 }, total: 800, profit: 100 }
+      WHOLESALE: { byMethod: [{ paymentMethodId: 'cash', code: 'CASH', name: 'Efectivo', total: 800 }], total: 800, profit: 100 }
     }
   };
   const memory = new MemoryRetail();

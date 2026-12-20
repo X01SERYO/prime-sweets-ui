@@ -78,9 +78,24 @@ function saleDay(value: string): string {
   }).format(date);
 }
 
+function paymentLines(payments: { name: string; amount: number }[] | undefined, paymentMethod: string): string {
+  if (payments && payments.length === 1) {
+    return `<p class="line small center"><span class="b">Método de pago:</span> ${escapeHtml(payments[0].name)}</p>`;
+  }
+  if (payments && payments.length > 1) {
+    return payments
+      .map(
+        payment =>
+          `<p class="line small center"><span class="b">Método de pago:</span> ${escapeHtml(payment.name)} ${formatCurrency(payment.amount)}</p>`
+      )
+      .join('');
+  }
+  return `<p class="line small center"><span class="b">Método de pago:</span> ${escapeHtml(paymentMethod)}</p>`;
+}
+
 export function invoiceSheet(
   document: InvoiceDocumentModel,
-  options?: { heading?: string; paymentMethod?: string }
+  options?: { heading?: string; paymentMethod?: string; payments?: { name: string; amount: number }[] }
 ): string {
   const lines = document.lines
     .map(
@@ -109,7 +124,7 @@ export function invoiceSheet(
     <p class="line small center b">${escapeHtml(heading)}</p>
     ${numberLine}
     <p class="line small center"><span class="b">Fecha:</span> ${escapeHtml(saleDay(document.saleDate))}</p>
-    <p class="line small center"><span class="b">Método de pago:</span> ${escapeHtml(paymentMethod)}</p>
+    ${paymentLines(options?.payments, paymentMethod)}
     <p class="line small center"><span class="b">Fecha de entrega:</span> ${escapeHtml(businessDay(document.deliveryDate))}</p></div>
     <table>
       <colgroup><col class="col-qty" /><col class="col-product" /><col class="col-money" /><col class="col-money" /></colgroup>
@@ -122,8 +137,15 @@ export function invoiceSheet(
   </article>`;
 }
 
-export function retailInvoiceDocumentHtml(document: InvoiceDocumentModel, paymentMethod: string, heading = 'Factura al detal'): string {
-  const sheet = invoiceSheet(document, { heading, paymentMethod });
+export function retailInvoiceDocumentHtml(
+  document: InvoiceDocumentModel,
+  payments: { name: string; amount: number }[] | string,
+  heading = 'Factura al detal'
+): string {
+  const sheet =
+    typeof payments === 'string'
+      ? invoiceSheet(document, { heading, paymentMethod: payments })
+      : invoiceSheet(document, { heading, payments });
   return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>${INVOICE_SHEET_CSS}</style></head><body>${sheet}</body></html>`;
 }
 

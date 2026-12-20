@@ -84,9 +84,18 @@ export function RetailHistoryView({
   const items = pageData?.items ?? [];
   const chosen = items.filter(item => selected.includes(item.businessDate));
   const sold = chosen.reduce((sum, item) => sum + item.totalAmount, 0);
-  const cash = chosen.reduce((sum, item) => sum + item.cashAmount, 0);
-  const nequi = chosen.reduce((sum, item) => sum + item.nequiAmount, 0);
   const profit = chosen.reduce((sum, item) => sum + item.totalProfit, 0);
+  const selectionMethods = chosen.reduce<RetailDayPage['items'][number]['byMethod']>((methods, item) => {
+    for (const method of item.byMethod) {
+      const current = methods.find(entry => entry.paymentMethodId === method.paymentMethodId);
+      if (current) {
+        current.total += method.total;
+      } else {
+        methods.push({ ...method });
+      }
+    }
+    return methods;
+  }, []);
   const allSelected = items.length > 0 && items.every(item => selected.includes(item.businessDate));
   const someSelected = items.some(item => selected.includes(item.businessDate));
   const pendingTotal = status === 'UNREVIEWED' ? (pageData?.total ?? 0) : otherTotal;
@@ -112,7 +121,7 @@ export function RetailHistoryView({
       setPageData(await listDays.execute(status, nextPage, pageSize));
     } catch (caught) {
       setConfirming(false);
-      setError(caught instanceof RetailInvalidError && caught.code === 'RETAIL_DAY_ALREADY_REVIEWED' ? t('retailAlreadyReviewed') : t('retailSaveFailed'));
+      setError(caught instanceof RetailInvalidError && caught.code === 'BUSINESS_DAY_ALREADY_REVIEWED' ? t('retailAlreadyReviewed') : t('retailSaveFailed'));
       setPageData(await listDays.execute(status, page, pageSize).catch(() => pageData));
     } finally {
       setBusy(false);
@@ -197,16 +206,16 @@ export function RetailHistoryView({
                     <small>{t('retailSoldShort')}</small>
                     <strong>{formatCurrency(item.totalAmount)}</strong>
                   </span>
-                  <span className="retail-split-op" aria-hidden="true">=</span>
-                  <span className="retail-history-metric is-cash">
-                    <small>{t('retailCash')}</small>
-                    <strong>{formatCurrency(item.cashAmount)}</strong>
-                  </span>
-                  <span className="retail-split-op" aria-hidden="true">+</span>
-                  <span className="retail-history-metric is-nequi">
-                    <small>{t('retailNequi')}</small>
-                    <strong>{formatCurrency(item.nequiAmount)}</strong>
-                  </span>
+                  {item.byMethod.length > 0 ? <span className="retail-split-op" aria-hidden="true">=</span> : null}
+                  {item.byMethod.map((method, index) => (
+                    <span key={method.paymentMethodId} className="retail-method-chunk">
+                      {index > 0 ? <span className="retail-split-op" aria-hidden="true">+</span> : null}
+                      <span className={method.code === 'NEQUI' ? 'retail-history-metric is-nequi' : 'retail-history-metric is-cash'}>
+                        <small>{method.name}</small>
+                        <strong>{formatCurrency(method.total)}</strong>
+                      </span>
+                    </span>
+                  ))}
                 </span>
               </>
             );
@@ -250,16 +259,16 @@ export function RetailHistoryView({
               <small>{t('retailTotalSold')}</small>
               <strong>{formatCurrency(sold)}</strong>
             </span>
-            <span className="retail-split-op" aria-hidden="true">=</span>
-            <span className="retail-history-metric is-cash">
-              <small>{t('retailTotalCash')}</small>
-              <strong>{formatCurrency(cash)}</strong>
-            </span>
-            <span className="retail-split-op" aria-hidden="true">+</span>
-            <span className="retail-history-metric is-nequi">
-              <small>{t('retailTotalNequi')}</small>
-              <strong>{formatCurrency(nequi)}</strong>
-            </span>
+            {selectionMethods.length > 0 ? <span className="retail-split-op" aria-hidden="true">=</span> : null}
+            {selectionMethods.map((method, index) => (
+              <span key={method.paymentMethodId} className="retail-method-chunk">
+                {index > 0 ? <span className="retail-split-op" aria-hidden="true">+</span> : null}
+                <span className={method.code === 'NEQUI' ? 'retail-history-metric is-nequi' : 'retail-history-metric is-cash'}>
+                  <small>{method.name}</small>
+                  <strong>{formatCurrency(method.total)}</strong>
+                </span>
+              </span>
+            ))}
           </span>
           <button className="btn" type="button" onClick={() => setConfirming(true)}>
             {t('retailConfirm')} ({chosen.length})

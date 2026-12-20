@@ -80,7 +80,13 @@ export const retailMessages = catalog(
     retailPrintQuestion: '¿Desea imprimir la factura?',
     retailPrintYes: 'Imprimir',
     retailPrintNo: 'No imprimir',
-    retailInvoiceTitle: 'Factura al detal'
+    retailInvoiceTitle: 'Factura al detal',
+    retailSplitPayment: 'Dividir pago',
+    retailSplitAmount: 'Monto',
+    retailSplitFill: 'Completar',
+    retailSplitPaid: 'Pagado',
+    retailSplitMissing: 'Falta',
+    retailPaymentsMismatch: 'Los pagos no coinciden con el total.'
   },
   {
     retailTodayTitle: 'Today’s retail',
@@ -161,6 +167,12 @@ export const retailMessages = catalog(
     retailPrintQuestion: 'Do you want to print the invoice?',
     retailPrintYes: 'Print',
     retailPrintNo: 'Do not print',
-    retailInvoiceTitle: 'Retail invoice'
+    retailInvoiceTitle: 'Retail invoice',
+    retailSplitPayment: 'Split payment',
+    retailSplitAmount: 'Amount',
+    retailSplitFill: 'Fill',
+    retailSplitPaid: 'Paid',
+    retailSplitMissing: 'Missing',
+    retailPaymentsMismatch: 'The payments do not match the total.'
   }
 );

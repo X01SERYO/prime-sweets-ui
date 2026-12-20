@@ -2,10 +2,17 @@ import type { MessageKey } from '@/shared/i18n/messages';
 import { RetailInvalidError } from '@/modules/retail-sales/domain/errors/retailInvalid.error';
 
 const codes: Record<string, MessageKey> = {
-  RETAIL_DAY_CLOSED: 'retailClosed',
-  PRODUCT_WITHOUT_RETAIL_PRICE: 'retailNoPrice',
-  PRODUCT_NOT_FOUND_FOR_RETAIL: 'retailNotFound',
-  RETAIL_ITEM_NOT_FOUND: 'retailNotFound'
+  BUSINESS_DAY_CLOSED: 'retailClosed',
+  BUSINESS_DAY_ALREADY_REVIEWED: 'retailAlreadyReviewed',
+  PRODUCT_WITHOUT_PRICE: 'retailNoPrice',
+  PRODUCT_NOT_FOUND: 'retailNotFound',
+  COUNTER_PRODUCT_NOT_FOUND: 'retailNotFound',
+  INVALID_SALE_QUANTITY: 'retailSaveFailed',
+  PAYMENT_METHOD_UNKNOWN: 'retailSaveFailed',
+  PAYMENTS_DO_NOT_MATCH_TOTAL: 'retailPaymentsMismatch',
+  COUNTER_SALE_REQUIRES_PAYMENT: 'retailPaymentsMismatch',
+  DUPLICATE_PAYMENT_METHOD: 'retailPaymentsMismatch',
+  INVALID_PAYMENT_AMOUNT: 'retailPaymentsMismatch'
 };
 
 export function retailErrorKey(error: unknown): MessageKey {

@@ -1,6 +1,18 @@
 import { RetailInvalidError } from '@/modules/retail-sales/domain/errors/retailInvalid.error';
 import { isWholesaleQuantity } from '@/modules/retail-sales/domain/quantity';
-import type { CounterGroupTotals, CounterSaleType, RetailDayItem, RetailDayModel, RetailDayPage, RetailDayStatus, RetailDaySummary, RetailProductOption } from '@/modules/retail-sales/domain/models/retailDay';
+import type {
+  CounterGroupTotals,
+  CounterSaleType,
+  MethodTotal,
+  RemovedPayment,
+  RetailDayItem,
+  RetailDayModel,
+  RetailDayPage,
+  RetailDayStatus,
+  RetailDaySummary,
+  RetailProductOption
+} from '@/modules/retail-sales/domain/models/retailDay';
+import { methodAmount } from '@/modules/retail-sales/domain/models/retailDay';
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
@@ -25,7 +37,7 @@ function optionalMoney(value: unknown): number | null {
   return Number.isFinite(amount) ? amount : null;
 }
 
-function item(value: unknown): RetailDayItem {
+function item(value: unknown, saleType: CounterSaleType): RetailDayItem {
   if (!value || typeof value !== 'object') {
     throw new RetailInvalidError();
   }
@@ -39,14 +51,36 @@ function item(value: unknown): RetailDayItem {
     productCode: text(row.productCode),
     brandName: text(row.brandName),
     productName: text(row.productName),
-    saleType: saleType(row.saleType),
+    saleType,
     unitPrice: money(row.unitPrice ?? row.retailPrice),
     quantity: Math.round(quantity * 1000) / 1000,
     totalPrice: money(row.totalPrice),
     profit: money(row.profit),
     hasCost: row.hasCost === true,
-    paymentMethodId: typeof row.paymentMethodId === 'string' ? row.paymentMethodId : null
+    paymentMethodId: null
   };
+}
+
+function methodTotal(value: unknown): MethodTotal {
+  if (!value || typeof value !== 'object') {
+    throw new RetailInvalidError();
+  }
+  const row = value as Record<string, unknown>;
+  if (typeof row.paymentMethodId !== 'string' || typeof row.code !== 'string' || typeof row.name !== 'string') {
+    throw new RetailInvalidError();
+  }
+  return {
+    paymentMethodId: row.paymentMethodId,
+    code: row.code,
+    name: row.name,
+    total: money(row.total)
+  };
+}
+
+function groupTotals(value: unknown): CounterGroupTotals {
+  const group = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const byMethod = Array.isArray(group.byMethod) ? group.byMethod.map(methodTotal) : [];
+  return { byMethod, total: money(group.total), profit: money(group.profit) };
 }
 
 export function toRetailDay(value: unknown): RetailDayModel {
@@ -55,9 +89,17 @@ export function toRetailDay(value: unknown): RetailDayModel {
   }
   const day = value as Record<string, unknown>;
   const status = day.status === 'REVIEWED' ? 'REVIEWED' : day.status === 'UNREVIEWED' ? 'UNREVIEWED' : null;
-  if (typeof day.businessDate !== 'string' || status === null || !Array.isArray(day.items)) {
+  const products = day.products && typeof day.products === 'object' ? (day.products as Record<string, unknown>) : null;
+  const totals = day.totals && typeof day.totals === 'object' ? (day.totals as Record<string, unknown>) : null;
+  if (typeof day.businessDate !== 'string' || status === null || !products || !totals) {
     throw new RetailInvalidError();
   }
+  if (!Array.isArray(products.retail) || !Array.isArray(products.wholesale)) {
+    throw new RetailInvalidError();
+  }
+  const retail = groupTotals(totals.retail);
+  const wholesale = groupTotals(totals.wholesale);
+  const byMethod = Array.isArray(totals.byMethod) ? totals.byMethod.map(methodTotal) : [...retail.byMethod, ...wholesale.byMethod];
   return {
     id: typeof day.id === 'string' ? day.id : null,
     businessDate: day.businessDate,
@@ -65,12 +107,38 @@ export function toRetailDay(value: unknown): RetailDayModel {
     status: status as RetailDayStatus,
     reviewedAt: typeof day.reviewedAt === 'string' ? day.reviewedAt : null,
     reviewedByName: typeof day.reviewedByName === 'string' ? day.reviewedByName : null,
-    totalAmount: money(day.totalAmount),
-    totalProfit: money(day.totalProfit),
-    cashAmount: day.cashAmount === undefined ? money(day.totalAmount) : money(day.cashAmount),
-    nequiAmount: day.nequiAmount === undefined ? 0 : money(day.nequiAmount),
-    groups: groups(day.totals),
-    items: day.items.map(item)
+    totalAmount: money(totals.total),
+    totalProfit: money(totals.profit),
+    cashAmount: methodAmount(byMethod, 'CASH'),
+    nequiAmount: methodAmount(byMethod, 'NEQUI'),
+    groups: { RETAIL: retail, WHOLESALE: wholesale },
+    items: [
+      ...products.retail.map(row => item(row, 'RETAIL')),
+      ...products.wholesale.map(row => item(row, 'WHOLESALE'))
+    ]
+  };
+}
+
+export function toRemovedPayment(value: unknown): RemovedPayment {
+  if (!value || typeof value !== 'object') {
+    throw new RetailInvalidError();
+  }
+  const removed = value as Record<string, unknown>;
+  if (!Array.isArray(removed.byMethod)) {
+    throw new RetailInvalidError();
+  }
+  return {
+    byMethod: removed.byMethod.map(row => {
+      if (!row || typeof row !== 'object') {
+        throw new RetailInvalidError();
+      }
+      const method = row as Record<string, unknown>;
+      if (typeof method.code !== 'string' || typeof method.name !== 'string') {
+        throw new RetailInvalidError();
+      }
+      return { code: method.code, name: method.name, amount: money(method.amount) };
+    }),
+    total: money(removed.total)
   };
 }
 
@@ -122,13 +190,15 @@ function summary(value: unknown): RetailDaySummary {
   if (typeof day.businessDate !== 'string' || status === null) {
     throw new RetailInvalidError();
   }
+  const byMethod = Array.isArray(day.byMethod) ? day.byMethod.map(methodTotal) : [];
   return {
     businessDate: day.businessDate.slice(0, 10),
     status,
-    totalAmount: money(day.totalAmount),
-    totalProfit: money(day.totalProfit),
-    cashAmount: day.cashAmount === undefined ? money(day.totalAmount) : money(day.cashAmount),
-    nequiAmount: day.nequiAmount === undefined ? 0 : money(day.nequiAmount),
+    totalAmount: money(day.total),
+    totalProfit: money(day.profit),
+    cashAmount: methodAmount(byMethod, 'CASH'),
+    nequiAmount: methodAmount(byMethod, 'NEQUI'),
+    byMethod,
     reviewedAt: typeof day.reviewedAt === 'string' ? day.reviewedAt : null,
     reviewedByName: typeof day.reviewedByName === 'string' ? day.reviewedByName : null
   };
@@ -136,24 +206,4 @@ function summary(value: unknown): RetailDaySummary {
 
 function retailStatus(value: unknown): RetailDayStatus | null {
   return value === 'REVIEWED' || value === 'UNREVIEWED' ? value : null;
-}
-
-function saleType(value: unknown): CounterSaleType {
-  return value === 'WHOLESALE' ? 'WHOLESALE' : 'RETAIL';
-}
-
-function groupTotals(value: unknown): CounterGroupTotals {
-  const group = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-  const byMethod: Record<string, number> = {};
-  if (group.byMethod && typeof group.byMethod === 'object') {
-    for (const [methodId, amount] of Object.entries(group.byMethod as Record<string, unknown>)) {
-      byMethod[methodId] = money(amount);
-    }
-  }
-  return { byMethod, total: money(group.total), profit: money(group.profit) };
-}
-
-function groups(value: unknown): Record<CounterSaleType, CounterGroupTotals> {
-  const totals = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-  return { RETAIL: groupTotals(totals.retail), WHOLESALE: groupTotals(totals.wholesale) };
 }
