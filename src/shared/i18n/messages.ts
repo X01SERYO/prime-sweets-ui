@@ -4,7 +4,7 @@ import { identityMessages } from '@/shared/i18n/identity';
 import { listMessages } from '@/shared/i18n/lists';
 import { salesMessages } from '@/shared/i18n/sales';
 import { salesDayMessages } from '@/shared/i18n/salesDay';
-import { retailMessages } from '@/shared/i18n/retail';
+import { counterMessages } from '@/shared/i18n/counter';
 import { purchasingMessages } from '@/shared/i18n/purchasing';
 import { shellMessages } from '@/shared/i18n/shell';
 
@@ -19,7 +19,7 @@ export const messages = {
     ...customerMessages.es,
     ...salesMessages.es,
     ...listMessages.es,
-    ...retailMessages.es,
+    ...counterMessages.es,
     ...purchasingMessages.es
   },
   en: {
@@ -30,7 +30,7 @@ export const messages = {
     ...customerMessages.en,
     ...salesMessages.en,
     ...listMessages.en,
-    ...retailMessages.en,
+    ...counterMessages.en,
     ...purchasingMessages.en
   }
 } as const;

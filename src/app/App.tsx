@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, Route, Routes, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { AppShellNav } from '@/app/AppShell';
 import { DeliveryDayCard } from '@/app/DeliveryDayCard';
-import { RetailSection } from '@/modules/retail-sales/adapters/ui/views/RetailSection';
-import { RetailHistoryView } from '@/modules/retail-sales/adapters/ui/views/RetailHistoryView';
-import { RetailTodayView } from '@/modules/retail-sales/adapters/ui/views/RetailTodayView';
-import { RetailCounterSaleView } from '@/modules/retail-sales/adapters/ui/views/RetailCounterSaleView';
-import { COUNTER_CLOSE_PATH, COUNTER_ROOT_PATH, counterSalePath, counterTodayPath } from '@/modules/retail-sales/adapters/ui/counterPaths';
-import type { CounterSaleType } from '@/modules/retail-sales/domain/models/retailDay';
+import { RetailSection } from '@/modules/counter-sales/adapters/ui/views/RetailSection';
+import { RetailHistoryView } from '@/modules/counter-sales/adapters/ui/views/RetailHistoryView';
+import { RetailTodayView } from '@/modules/counter-sales/adapters/ui/views/RetailTodayView';
+import { RetailCounterSaleView } from '@/modules/counter-sales/adapters/ui/views/RetailCounterSaleView';
+import { COUNTER_CLOSE_PATH, COUNTER_ROOT_PATH, counterSalePath, counterTodayPath } from '@/modules/counter-sales/adapters/ui/counterPaths';
+import type { CounterSaleType } from '@/modules/counter-sales/domain/models/retailDay';
 
 const COUNTER_SALE_TYPES: CounterSaleType[] = ['RETAIL', 'WHOLESALE'];
 import { SelectedCustomer } from '@/app/SelectedCustomer';

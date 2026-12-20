@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { canCharge, fillMissing, fromCents, missing, paid, single, toCents, toPayload } from '@/modules/retail-sales/domain/paymentSplit';
+import { canCharge, fillMissing, fromCents, missing, paid, single, toCents, toPayload } from '@/modules/counter-sales/domain/paymentSplit';
 
 test('payment split charges one method or an exact split in cents', () => {
   const one = single(10000, 'cash');

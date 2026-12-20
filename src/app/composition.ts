@@ -44,18 +44,18 @@ import { ListInvoicesUseCase } from '@/modules/fulfillment-output/application/us
 import { ListLoadSheetUseCase } from '@/modules/fulfillment-output/application/use-cases/listLoadSheet.useCase';
 import { PrintInvoicesUseCase } from '@/modules/fulfillment-output/application/use-cases/printInvoices.useCase';
 import { ShareInvoiceImageUseCase } from '@/modules/fulfillment-output/application/use-cases/shareInvoiceImage.useCase';
-import { HttpRetailDay } from '@/modules/retail-sales/adapters/infrastructure/httpRetailDay';
+import { HttpRetailDay } from '@/modules/counter-sales/adapters/infrastructure/httpRetailDay';
 import { HttpPaymentMethod } from '@/modules/sales/adapters/infrastructure/httpPaymentMethod';
 import { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
-import { SellRetailSetUseCase } from '@/modules/retail-sales/application/use-cases/sellRetailSet.useCase';
-import { HttpRetailProductSearch } from '@/modules/retail-sales/adapters/infrastructure/httpRetailProductSearch';
-import { AddRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/addRetailItem.useCase';
-import { GetTodayRetailDayUseCase } from '@/modules/retail-sales/application/use-cases/getTodayRetailDay.useCase';
-import { ListRetailDaysUseCase } from '@/modules/retail-sales/application/use-cases/listRetailDays.useCase';
-import { RemoveRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/removeRetailItem.useCase';
-import { ReviewRetailDaysUseCase } from '@/modules/retail-sales/application/use-cases/reviewRetailDays.useCase';
-import { SearchRetailProductsUseCase } from '@/modules/retail-sales/application/use-cases/searchRetailProducts.useCase';
-import { SetRetailItemQuantityUseCase } from '@/modules/retail-sales/application/use-cases/setRetailItemQuantity.useCase';
+import { SellRetailSetUseCase } from '@/modules/counter-sales/application/use-cases/sellRetailSet.useCase';
+import { HttpRetailProductSearch } from '@/modules/counter-sales/adapters/infrastructure/httpRetailProductSearch';
+import { AddRetailItemUseCase } from '@/modules/counter-sales/application/use-cases/addRetailItem.useCase';
+import { GetTodayRetailDayUseCase } from '@/modules/counter-sales/application/use-cases/getTodayRetailDay.useCase';
+import { ListRetailDaysUseCase } from '@/modules/counter-sales/application/use-cases/listRetailDays.useCase';
+import { RemoveRetailItemUseCase } from '@/modules/counter-sales/application/use-cases/removeRetailItem.useCase';
+import { ReviewRetailDaysUseCase } from '@/modules/counter-sales/application/use-cases/reviewRetailDays.useCase';
+import { SearchRetailProductsUseCase } from '@/modules/counter-sales/application/use-cases/searchRetailProducts.useCase';
+import { SetRetailItemQuantityUseCase } from '@/modules/counter-sales/application/use-cases/setRetailItemQuantity.useCase';
 import { HttpPurchasing } from '@/modules/purchasing/adapters/infrastructure/httpPurchasing';
 import {
   CreatePurchaseOrderUseCase,

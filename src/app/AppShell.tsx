@@ -1,7 +1,7 @@
 import { Boxes, Calculator, ChevronDown, ClipboardCheck, ClipboardList, Package, Plus, Route, ShoppingBag, ShoppingCart, Store, Truck, type LucideIcon } from 'lucide-react';
 import { useState, type MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router';
-import { COUNTER_CLOSE_PATH, COUNTER_ROOT_PATH, counterGroupOfPath, counterTodayPath } from '@/modules/retail-sales/adapters/ui/counterPaths';
+import { COUNTER_CLOSE_PATH, COUNTER_ROOT_PATH, counterGroupOfPath, counterTodayPath } from '@/modules/counter-sales/adapters/ui/counterPaths';
 import { businessToday } from '@/modules/sales/domain/deliveryDays';
 import { useLocale } from '@/shared/i18n/useLocale';
 
