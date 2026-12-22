@@ -57,4 +57,5 @@ Approved 2026-12-10 in [ADR-007](../adrs/ADR-007.md) and [SPEC-008](../specs/SPE
 
 - `counter-sales` replaces `retail-sales`. Its day view, new-sale view, and close view keep today's behavior. The payment dialog adds **Dividir pago**, and deleting a line shows a toast with the amount removed per method.
 - `purchasing` gains the stock columns on the supplier screen: **Inventario anterior** (read-only) and **Inventario actual** (input), per variant, with the sum on the product row.
-- `accounting` is a new read module at `/accounting`, added after its content is confirmed (API PDR-007 Q2). The menu item stays disabled until then.
+- `accounting` is a new module with two pages, `/route/accounting` and `/point-of-sale/accounting`, each linked from its own sale style's menu, added last (content confirmed 2026-12-21, PDR-008 §6). The disabled menu item is removed then.
+- Quantities that accept decimals also accept fractions, and the line value is previewed with the API's rounding (PDR-008 §6.4).

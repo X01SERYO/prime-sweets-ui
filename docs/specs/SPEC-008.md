@@ -10,7 +10,7 @@
 
 Do not copy this into `architecture/`, `model/`, or `flows/` until the screens land.
 
-**Rule:** screens keep every current function and rule. Only the split payment is added (and accounting after confirmation). If a step would change what the seller sees or can do, stop and update PDR-008 first.
+**Rule:** screens keep every current function and rule. Only the split payment, accounting, and decimal quantities (§4.3) are added. If a step would change what the seller sees or can do, stop and update PDR-008 first.
 
 ## 0. Impact summary
 
@@ -24,7 +24,8 @@ Do not copy this into `architecture/`, `model/`, or `flows/` until the screens l
 | Counter invoice | `retailInvoiceDocumentHtml(document, methodName, heading)` | Same builder, renders `payments[]`; same headings |
 | Ruta sale model | `items[].wholesalePrice`, `wholesaleCost`, `captureDate` | `captureDate` becomes `businessDate`. Price fields stay. |
 | Purchase order sheet | Previous quantity and quantity per product | Supplier screen adds `Inventario anterior` (read-only) and `Inventario actual` (input) per variant, summed on group rows; order detail shows `Inventario`; unused `PurchaseOrderSheetView` removed (§4.1) |
-| Accounting | Disabled menu item | `src/modules/accounting`, route `/accounting`, after owner confirmation |
+| Accounting | Disabled menu item | `src/modules/accounting`, routes `/route/accounting` and `/point-of-sale/accounting`, one option in each sale style's menu (§4.2) |
+| Decimal quantities | Typed as decimals; line value is price × quantity | Also typed as fractions; line value previewed with the API's rounding (§4.3) |
 
 ## 1. Endpoint mapping (one to one)
 
@@ -37,7 +38,9 @@ Do not copy this into `architecture/`, `model/`, or `flows/` until the screens l
 | `POST /retail-days/today/items` loop + `POST /retail-days/today/sets` from "Nueva venta" | `POST /counter-sales` (once; returns `{ day, invoice }`) |
 | `GET /retail-days?status=` | `GET /business-days?status=` |
 | `POST /retail-days/review` | `POST /business-days/review` |
-| — | `GET /accounting/summary?from=&to=` (after confirmation) |
+| — | `GET /accounting/route?from=&to=`, `GET /accounting/counter?from=&to=` |
+| — | `POST /accounting/closings/:id/cash` |
+| — | `GET /counter-expenses?from=&to=`, `POST /counter-expenses` |
 
 ## 2. Domain models (`counter-sales/domain`)
 
@@ -81,9 +84,11 @@ Quantity helpers move from `retail-sales/domain/quantity.ts` to `counter-sales/d
 | `CounterSalePort` | `record({ priceList, printInvoice, items, payments })`, `addItem(priceList, productId, quantity)`, `setQuantity(priceList, productId, quantity)`, `removeProduct(priceList, productId) -> { day, removed }` | `HttpCounterSale` |
 | `BusinessDayPort` | `getToday()`, `get(date)`, `list(status, page, pageSize)`, `review(dates)` | `HttpBusinessDay` |
 | `CounterProductSearchPort` | unchanged behavior | `HttpCounterProductSearch` (renamed from `HttpRetailProductSearch`) |
-| `AccountingPort` (accounting module) | `summary(from, to)` | `HttpAccounting` |
+| `AccountingPort` (accounting module) | `route(from, to)`, `counter(from, to)` | `HttpAccounting` |
+| `ClosingCashPort` (accounting module) | `record(closingId, cash)` | `HttpClosingCash` |
+| `CounterExpensePort` | `list(from, to)`, `add(expense)` | `HttpCounterExpense` |
 
-Use cases (one per action), each replacing today's: `RecordCounterSale` (replaces `addRetailItem` loop + `sellRetailSet`), `AddCounterItem` (`addRetailItem` from the day), `SetCounterItemQuantity` (`setRetailItemQuantity`), `RemoveCounterProduct` (`removeRetailItem`), `GetBusinessDay` (`getTodayRetailDay`), `ListBusinessDays` (`listRetailDays`), `ReviewBusinessDays` (`reviewRetailDays`), `SearchCounterProducts` (`searchRetailProducts`), and `GetAccountingSummary` (new). Wire them in `src/app/composition.ts`.
+Use cases (one per action), each replacing today's: `RecordCounterSale` (replaces `addRetailItem` loop + `sellRetailSet`), `AddCounterItem` (`addRetailItem` from the day), `SetCounterItemQuantity` (`setRetailItemQuantity`), `RemoveCounterProduct` (`removeRetailItem`), `GetBusinessDay` (`getTodayRetailDay`), `ListBusinessDays` (`listRetailDays`), `ReviewBusinessDays` (`reviewRetailDays`), `SearchCounterProducts` (`searchRetailProducts`), and, new in `accounting`, `GetRouteAccounting`, `GetCounterAccounting`, `RecordClosingCash`, and, new in `counter-sales`, `ListCounterExpenses`, `AddCounterExpense`. Wire them in `src/app/composition.ts`.
 
 Error mapping (`counterErrorKey.ts`, renamed from `retailErrorKey.ts`): same messages for the replaced codes (`INVALID_SALE_QUANTITY`, `PRODUCT_WITHOUT_PRICE`, `BUSINESS_DAY_CLOSED`, `BUSINESS_DAY_ALREADY_REVIEWED`, `COUNTER_PRODUCT_NOT_FOUND`, `PAYMENT_METHOD_UNKNOWN`); new keys for `PAYMENTS_DO_NOT_MATCH_TOTAL`, `COUNTER_SALE_REQUIRES_PAYMENT`, `DUPLICATE_PAYMENT_METHOD`, `INVALID_PAYMENT_AMOUNT`. Remove the `RETAIL_*` keys.
 
@@ -102,8 +107,8 @@ Error mapping (`counterErrorKey.ts`, renamed from `retailErrorKey.ts`): same mes
 | `RetailSection`, `NewSaleMenu`, `CounterTitleIcon`, `counterPaths` | Kept, moved, typed with `PriceList` | |
 | `useRetailToday` | `useBusinessDay(priceList)` + `useCounterItems(priceList)` (add / set / remove; keeps `recentIds`, `pendingId`, `highlightId`, `notice` as today) | One action per hook (UI rule). |
 | `retailErrorKey` | `counterErrorKey` | |
-| `AppShell` accounting item (disabled) | Link to `/accounting` after confirmation | Remove `accountingUnavailable` key then. |
-| — | `accounting/adapters/ui/views/AccountingView.tsx` + `useAccountingSummary` | After confirmation. Grid at ≥1280 px, two columns 640–1279 px, one column under 640 px. |
+| `AppShell` accounting item (disabled) | Removed. A `Contabilidad` sub-link is added last in the Ruta section and last in the Punto de venta section. `Egresos` (`/point-of-sale/expenses`) goes before `Cerrar cuentas` | `sectionOf` already maps both paths to the right section. Remove the `accountingUnavailable` key and `.app-nav-disabled` if nothing else uses it. |
+| — | `RouteAccountingView`, `CounterAccountingView` | See §4.2. |
 
 `invoiceSheet.ts`: `retailInvoiceDocumentHtml(document, payments, heading)` takes `payments: { name, amount }[]` instead of one method name and prints one line per payment (one line when there is one payment, as today). `invoiceMapper.ts` reads `payments` from the counter document.
 
@@ -125,6 +130,31 @@ Stock is per variant, keyed exactly like the draft lines of `SupplierDetailView`
 | **Removed:** `PurchaseOrderSheetView.tsx`, `PurchaseSheetPage` and route `/purchasing/:supplierId/order` in `App.tsx`, their tests in `purchasing.test.tsx`, and i18n keys used only there | Not linked from any screen |
 
 No new module, port, or use case: the stock travels with the existing purchase-order calls.
+
+## 4.2 Accounting (PDR-008 §6, §6.2, §6.3)
+
+| Piece | Detail |
+|---|---|
+| `domain/models/accounting.ts` | `RouteAccounting`, `CounterAccounting`, `AccountingClosing`, `ClosingCash`: same fields as API SPEC-007 §5.4 |
+| `domain/monthRange.ts` | `currentMonthRange(today)` → day 1 through today, with `businessToday()` |
+| `AccountingRangePicker` | Two date inputs, kept in the URL as `from` and `to`. `from > to` shows an error and does not call the API |
+| `RouteAccountingView` + `useRouteAccounting` | Totals and one row per delivery date |
+| `CounterAccountingView` + `useCounterAccounting` | Totals and the list of closings; exposes `reload` |
+| `ClosingRow` + `useClosingCash` | Accordion (`aria-expanded`, collapsed by default). Renders by `cashStatus`: `PENDING` inputs with `suggestedOpening` and `Guardar`; `BLOCKED` disabled inputs and the message; `RECORDED` read-only; `NOT_TRACKED` no cash fields. Saving goes through the existing `ConfirmDialog` |
+| `CounterExpensesView` + `useCounterExpenses` (in `counter-sales`) | Form, `ConfirmDialog`, and list with the shared range picker (`shared/ui/DateRangePicker`, also used by `AccountingRangePicker`) |
+
+After saving, the view reloads the range and keeps open rows open. New error keys: `ACCOUNTING_RANGE_INVALID`, `EXPENSE_RANGE_INVALID`, `CLOSING_NOT_FOUND`, `CLOSING_NOT_TRACKED`, `CLOSING_CASH_ALREADY_RECORDED`, `PREVIOUS_CLOSING_PENDING`, `INVALID_CASH_AMOUNT`, `INVALID_EXPENSE`. Text in Spanish and English in `shared/i18n/accounting.ts`.
+
+## 4.3 Decimal quantities (PDR-008 §6.4)
+
+| Piece | Change |
+|---|---|
+| `shared/domain/fraction.ts` | `fractionToDecimal(text)`: `a/b` or `n a/b` → number with up to 3 decimals; `null` when it is not a valid fraction or gives 0 |
+| `shared/domain/lineTotal.ts` | `lineTotal(unitPrice, quantity)`: same rule as API SPEC-007 §2.1, in cents |
+| `sales/domain/quantity.ts`, `counter-sales/domain/quantity.ts` | `sanitize…` keeps one `/`, and one space between a whole number and a fraction (today it deletes spaces, which would read `1 1/2` as `11/2`). `parse…` accepts fractions through `fractionToDecimal`. Retail stays digits only |
+| `QuantityField`, `RetailLines`, `RetailCounterSaleView` | On blur and Enter, replace a valid fraction with its decimal before saving. `inputMode="text"` where decimals are accepted, because the decimal keypad has no `/` |
+| `previewLineTotal` (`saleLineName.ts`), `SaleLines.tsx`, `RetailCounterSaleView` line and total | Use `lineTotal`. Saved lines show the API's `totalPrice` and are never recalculated |
+
 ## 5. Files
 
 ### 5.1 Removed
@@ -148,10 +178,10 @@ container fields: addRetailItem, setRetailItemQuantity, removeRetailItem, sellRe
 
 ```text
 src/modules/counter-sales/{domain,application,adapters}/...   -- §2–§4
-src/modules/accounting/{domain,application,adapters}/...       -- after confirmation
+src/modules/accounting/{domain,application,adapters}/...       -- §4.2
 src/shared/i18n/counter.ts                                     -- renamed from retail.ts
-src/shared/i18n/accounting.ts                                  -- after confirmation
-src/test/unit/{counter,paymentSplit}.test.ts(x), accounting.test.tsx (after confirmation)
+src/shared/i18n/accounting.ts
+src/test/unit/{counter,paymentSplit,accounting}.test.ts(x)
 ```
 
 ## 6. Build order
@@ -164,8 +194,9 @@ Follows API SPEC-007 §9.
 4. `CounterDayView`, `CounterLines`, `CounterTotals`, `CloseDaysView` on the new endpoints.
 5. Delete everything in §5.1. Architecture test forbids `modules/retail-sales`.
 6. Purchase-order stock (§4.1), after API step 5.
-7. Accounting module and menu, only after the owner confirms the content (API PDR-007 Q2).
-8. Check every changed screen at the three widths (PDR-007 §2). Update `architecture/`, `model/`, `flows/`, `README.md`.
+7. Decimal quantities (§4.3), after API step 6.
+8. Accounting module and menu links (§4.2), after API step 7: first Ruta, then Egresos, then Punto de venta.
+9. Check every changed screen at the three widths (PDR-007 §2). Update `architecture/`, `model/`, `flows/`, `README.md`.
 
 ## 7. Tests
 
@@ -175,4 +206,9 @@ Follows API SPEC-007 §9.
 - "Nueva venta": one tap on a method sends one payment; split sends two; print prompt and printed invoice as today, with one line per payment.
 - Invoice sheet: one payment prints as today; two payments print two lines; no number.
 - Purchasing stock: GALLETAS with Fresa 2, Limón 5, Chocolate 3 sends three stock entries and the group row shows 10; next order shows them as `Inventario anterior`; editing shows the previous order's values and fills the inputs; a product without variants has one input; letters are stripped; quantity 0 with stock still sends stock; blank stock is omitted; the detail shows stock-only variants; total ignores stock.
-- Accounting (after confirmation): renders API numbers unchanged; default range is the current week.
+- Fractions: `1/4` → 0.25, `1/3` → 0.333, `1 1/2` → 1.5, `1/0` and `1/` invalid; not converted while typing, converted on blur and Enter; Detal still rejects `/`.
+- `lineTotal`: the same cases as the API test. The payment dialog of a Por mayor sale with a decimal quantity asks for the rounded total.
+- Menu: each section shows its own Contabilidad link and marks it as current; no general accounting item remains.
+- Accounting, both pages: default range is day 1 of the month through today; changing a date calls the API with the new range; an inverted range does not call it; API numbers and order are rendered unchanged.
+- Accounting, Punto de venta: rows start collapsed and open to show days and expenses; each `cashStatus` renders as described in §4.2; saving asks first, sends the three values, and reloads; a recorded row has no inputs.
+- Egresos: default date and checks; saving asks first; no edit or delete action; a closed day shows its error; the list total comes from the API.
