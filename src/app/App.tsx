@@ -460,7 +460,7 @@ export function App({ container }: AppProps) {
             path={COUNTER_ACCOUNTING_PATH}
             element={
               <RetailSection page="accounting">
-                <CounterAccountingView getCounter={container.getCounterAccounting} recordCash={container.recordClosingCash} />
+                <CounterAccountingView getCounter={container.getCounterAccounting} recordCash={container.recordClosingCash} recordTill={container.recordClosingTill} />
               </RetailSection>
             }
           />

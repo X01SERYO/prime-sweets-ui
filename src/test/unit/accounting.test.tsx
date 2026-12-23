@@ -10,9 +10,11 @@ import { RouteAccountingView } from '@/modules/accounting/adapters/ui/views/Rout
 import { GetCounterAccountingUseCase } from '@/modules/accounting/application/use-cases/getCounterAccounting.useCase';
 import { GetRouteAccountingUseCase } from '@/modules/accounting/application/use-cases/getRouteAccounting.useCase';
 import { RecordClosingCashUseCase } from '@/modules/accounting/application/use-cases/recordClosingCash.useCase';
+import { RecordClosingTillUseCase } from '@/modules/accounting/application/use-cases/recordClosingTill.useCase';
 import type { AccountingPort } from '@/modules/accounting/application/ports/accounting.port';
 import type { ClosingCashPort } from '@/modules/accounting/application/ports/closingCash.port';
-import type { CashDraft, CounterAccounting, RouteAccounting } from '@/modules/accounting/domain/models/accounting';
+import type { CashDraft, CounterAccounting, RouteAccounting, TillDraft } from '@/modules/accounting/domain/models/accounting';
+import { cashError, showsCashStatus } from '@/modules/accounting/domain/cashError';
 import { currentMonthRange } from '@/modules/accounting/domain/monthRange';
 import { CounterExpensesView } from '@/modules/counter-sales/adapters/ui/views/CounterExpensesView';
 import { AddCounterExpenseUseCase } from '@/modules/counter-sales/application/use-cases/addCounterExpense.useCase';
@@ -70,8 +72,9 @@ function closing(partial: Partial<CounterAccounting['closings'][number]> & Pick<
     expensesTotal: 2500,
     cashEditable: partial.cashStatus === 'PENDING',
     suggestedOpening: partial.cashStatus === 'PENDING' ? 50000 : null,
+    tillBalance: partial.cashStatus === 'NOT_TRACKED' ? 481600 : null,
     cash: partial.cashStatus === 'RECORDED'
-      ? { openingBalance: 50000, countedCash: 218000, savedCash: 100000, difference: -2000, balance: 118000 }
+      ? { openingBalance: 50000, countedCash: 218000, savedCash: 100000, difference: -98000, balance: 118000 }
       : null,
     ...partial
   };
@@ -125,9 +128,14 @@ class MemoryAccounting implements AccountingPort {
 
 class MemoryCash implements ClosingCashPort {
   saved: { id: string; cash: CashDraft }[] = [];
+  tills: { id: string; till: TillDraft }[] = [];
   async record(closingId: string, cashDraft: CashDraft) {
     this.saved.push({ id: closingId, cash: cashDraft });
-    return { openingBalance: cashDraft.openingBalance, countedCash: cashDraft.countedCash, savedCash: cashDraft.savedCash, difference: -2000, balance: 118000 };
+    return { openingBalance: cashDraft.openingBalance, countedCash: cashDraft.countedCash, savedCash: cashDraft.savedCash, difference: -98000, balance: 118000 };
+  }
+  async saveTill(closingId: string, till: TillDraft) {
+    this.tills.push({ id: closingId, till });
+    return till;
   }
 }
 
@@ -272,36 +280,48 @@ test('counter closings start collapsed and each cash status renders as specified
   const cashPort = new MemoryCash();
   renderAt(
     '/point-of-sale/accounting',
-    <CounterAccountingView getCounter={new GetCounterAccountingUseCase(memory)} recordCash={new RecordClosingCashUseCase(cashPort)} />
+    <CounterAccountingView getCounter={new GetCounterAccountingUseCase(memory)} recordCash={new RecordClosingCashUseCase(cashPort)} recordTill={new RecordClosingTillUseCase(cashPort)} />
   );
   await screen.findAllByText('Total vendido');
-  await screen.findByDisplayValue('$ 50.000');
+  await screen.findAllByLabelText('Efectivo contado');
+  assert.equal(screen.getAllByText('Error')[0]?.getAttribute('title'), null);
   assert.ok(screen.getAllByText('Egresos').length > 0);
   assert.ok(screen.getByText('18-12-2026'));
   assert.equal(screen.queryByText('21-12-2026'), null);
+  assert.ok(screen.getAllByLabelText('Saldo en caja').length > 0);
+  const tillInputs = screen.getAllByLabelText('Saldo en caja') as HTMLInputElement[];
+  assert.equal(tillInputs.at(-1)?.value, '$ 481.600');
+  fireEvent.change(tillInputs.at(-1)!, { target: { value: '481700' } });
+  fireEvent.blur(tillInputs.at(-1)!);
+  assert.equal(screen.queryByRole('button', { name: 'Confirmar' }), null);
+  await waitFor(() => assert.equal(cashPort.tills.length, 1));
+  assert.deepEqual(cashPort.tills[0], { id: 'old', till: { tillBalance: 481700 } });
   const toggles = screen.getAllByRole('button', { expanded: false });
   assert.equal(toggles.length, 1);
   fireEvent.click(toggles[0]);
   await screen.findByText('21-12-2026');
   assert.equal(document.querySelector('.closing-days-table'), null);
   assert.equal(screen.queryByText('GAS'), null);
-  assert.ok(screen.getByDisplayValue('$ 50.000'));
-  assert.equal((screen.getByLabelText('Efectivo del día', { exact: false }) as HTMLInputElement).disabled, false);
-  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-  fireEvent.click(screen.getAllByRole('button', { name: 'Registrar caja' })[1]);
+  assert.equal(screen.queryByText('Ganancia', { selector: 'th' }), null);
   assert.ok(screen.getByText('Registra primero el cierre anterior'));
-  fireEvent.click(document.querySelector('.closing-cash-actions .btn-secondary') as HTMLButtonElement);
-  fireEvent.click(screen.getByRole('button', { name: 'Ver caja' }));
-  assert.ok(screen.getByText(/118\.000|118.000/));
-  fireEvent.click(document.querySelector('.closing-cash-actions .btn-secondary') as HTMLButtonElement);
-  fireEvent.click(screen.getAllByRole('button', { name: 'Registrar caja' })[0]);
-  fireEvent.change(screen.getByLabelText('Efectivo del día', { exact: false }), { target: { value: '218000' } });
-  fireEvent.change(screen.getByLabelText('Dinero que se guarda'), { target: { value: '100000' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+  const countedInputs = screen.getAllByLabelText('Efectivo contado') as HTMLInputElement[];
+  const savedInputs = screen.getAllByLabelText('Lo que guarda') as HTMLInputElement[];
+  assert.equal(countedInputs[0].value, '');
+  assert.equal(savedInputs[0].value, '');
+  assert.equal(countedInputs[0].disabled, false);
+  fireEvent.change(countedInputs[0], { target: { value: '218000' } });
+  fireEvent.change(savedInputs[0], { target: { value: '100000' } });
+  assert.ok(screen.getAllByText(/262\.500/).length > 0);
+  assert.ok(screen.getAllByText('Incompleto').length > 0);
+  fireEvent.blur(savedInputs[0]);
   assert.equal(cashPort.saved.length, 0);
-  fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+  const pendingTill = screen.getAllByLabelText('Saldo en caja')[0] as HTMLInputElement;
+  fireEvent.change(pendingTill, { target: { value: '0' } });
+  assert.ok(screen.getAllByText('Completo').length > 0);
+  fireEvent.blur(pendingTill);
+  assert.equal(screen.queryByRole('button', { name: 'Confirmar' }), null);
   await waitFor(() => assert.equal(cashPort.saved.length, 1));
-  assert.deepEqual(cashPort.saved[0], { id: 'pending', cash: { openingBalance: 50000, countedCash: 218000, savedCash: 100000 } });
+  assert.deepEqual(cashPort.saved[0], { id: 'pending', cash: { openingBalance: 50000, countedCash: 218000, savedCash: 100000, tillBalance: 0 } });
   await waitFor(() => assert.ok(memory.counterCalls.length >= 2));
 });
 
@@ -456,6 +476,45 @@ test('expenses default the form, confirm before save, and show the listed rows',
   assert.equal(locked.removed.length, 0);
 });
 
+test('cash error subtracts expenses and the amount saved from the counted cash', () => {
+  assert.equal(cashError(50000, 200000, 30000, 100000, 218000), -98000);
+});
+
+test('cash status starts on 21 December 2026', () => {
+  assert.equal(showsCashStatus('2026-12-20'), false);
+  assert.equal(showsCashStatus('2026-12-21'), true);
+});
+
+test('the error column header shows the formula with an info icon', async () => {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: query.includes('64rem'),
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false
+    }) as MediaQueryList;
+  const memory = new MemoryAccounting();
+  renderAt(
+    '/point-of-sale/accounting',
+    <CounterAccountingView
+      getCounter={new GetCounterAccountingUseCase(memory)}
+      recordCash={new RecordClosingCashUseCase(new MemoryCash())}
+      recordTill={new RecordClosingTillUseCase(new MemoryCash())}
+    />
+  );
+  const header = await screen.findByRole('columnheader', { name: 'Error' });
+  assert.equal(
+    header.getAttribute('title'),
+    'Error = (Saldo en caja del día anterior + Efectivo − Egresos − Lo que guarda) − Efectivo contado'
+  );
+  assert.ok(header.querySelector('svg'));
+  assert.equal(screen.getAllByRole('cell').some(cell => cell.getAttribute('title')), false);
+});
+
 test('accounting mappers keep the API payload', () => {
   assert.equal(toRouteAccounting(routeData).totals.sold, 9129375.6);
   assert.equal(toCounterAccounting({
@@ -474,17 +533,19 @@ test('entering counter accounting opens the pending cash modal even when that cl
   memory.counterData = {
     ...memory.counterData,
     cashToRecord: pending,
-    closings: [closing({ id: 'blocked', cashStatus: 'BLOCKED' })]
+    closings: [closing({ id: 'blocked', cashStatus: 'BLOCKED', firstDate: '2026-11-18', lastDate: '2026-11-18', days: [{ date: '2026-11-18', sold: 0, profit: 0, byMethod: [], expensesTotal: 0 }] })]
   };
   renderAt(
     '/point-of-sale/accounting',
-    <CounterAccountingView getCounter={new GetCounterAccountingUseCase(memory)} recordCash={new RecordClosingCashUseCase(new MemoryCash())} />
+    <CounterAccountingView getCounter={new GetCounterAccountingUseCase(memory)} recordCash={new RecordClosingCashUseCase(new MemoryCash())} recordTill={new RecordClosingTillUseCase(new MemoryCash())} />
   );
-  await screen.findByLabelText('Efectivo del día', { exact: false });
-  assert.equal(screen.queryByText(/Primero registra la caja de este cierre/), null);
+  await screen.findAllByLabelText('Efectivo contado');
   assert.ok(screen.getAllByText('19-11-2026').length > 0);
-  assert.equal((screen.getByLabelText('Efectivo del día', { exact: false }) as HTMLInputElement).disabled, false);
-  fireEvent.change(screen.getByLabelText('Efectivo del día', { exact: false }), { target: { value: '1000' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-  assert.ok(screen.getByText('Completa el saldo inicial, el efectivo del día y el dinero que se guarda.'));
+  const counted = screen.getAllByLabelText('Efectivo contado')[0] as HTMLInputElement;
+  assert.equal(counted.disabled, false);
+  fireEvent.change(counted, { target: { value: '1000' } });
+  fireEvent.blur(counted);
+  assert.equal(screen.queryByRole('button', { name: 'Confirmar' }), null);
+  assert.equal(screen.queryByText('Incompleto'), null);
+  assert.equal(screen.queryByText('Completo'), null);
 });

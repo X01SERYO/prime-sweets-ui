@@ -19,7 +19,8 @@
 }
 
 .date-range input,
-.closing-figures input {
+.closing-figures input,
+.closing-cash-input {
   min-height: 2.4rem;
   padding: 0.35rem 0.55rem;
   border: 1.5px solid #cfe0e3;
@@ -98,7 +99,7 @@
 }
 
 .accounting-table-wrap {
-  overflow-x: auto;
+  overflow: visible;
 }
 
 .accounting-table {
@@ -117,6 +118,81 @@
   background: #f6fbfb;
   color: #244248;
   font-size: 0.82rem;
+}
+
+.closing-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.closing-table th,
+.closing-table td {
+  padding: 0.32rem 0.18rem;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  vertical-align: middle;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.closing-table th {
+  font-size: 0.64rem;
+}
+
+.closing-table th[title] {
+  cursor: help;
+}
+
+.closing-error-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.closing-error-head svg {
+  width: 0.72rem;
+  height: 0.72rem;
+  flex: none;
+}
+
+.closing-table .money-input {
+  width: 100%;
+  min-width: 0;
+  height: 1.65rem;
+  min-height: 1.65rem;
+  padding: 0.1rem 0.2rem;
+  font-size: 0.64rem;
+}
+
+.closing-status {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.closing-status.is-complete {
+  color: #1f7a3a;
+}
+
+.closing-status.is-incomplete {
+  color: #b45309;
+}
+
+.closing-blocked {
+  display: block;
+  margin-top: 0.15rem;
+  color: #9a3412;
+  font-size: 0.65rem;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.closing-table td.is-short,
+.closing-figures .is-short {
+  color: #b42318;
+  font-weight: 700;
 }
 
 .closing-list {
@@ -167,9 +243,9 @@
 
 .closing-table th:first-child,
 .closing-table td:first-child {
-  width: 13rem;
-  max-width: 13rem;
-  white-space: nowrap;
+  width: 14%;
+  max-width: none;
+  white-space: normal;
 }
 
 .closing-table .closing-toggle,
@@ -233,11 +309,23 @@
   background: #f8fcfc;
 }
 
+.closing-table th:nth-child(6),
+.closing-table td:nth-child(6),
+.closing-table th:nth-child(7),
+.closing-table td:nth-child(7),
+.closing-table th:nth-child(8),
+.closing-table td:nth-child(8) {
+  width: 12%;
+}
+
+.closing-table th:nth-child(9),
+.closing-table td:nth-child(9) {
+  width: 10%;
+}
+
 .closing-table th:last-child,
 .closing-table td:last-child {
-  width: 9.75rem;
-  min-width: 9.75rem;
-  max-width: 9.75rem;
+  width: 10%;
   text-align: left;
   white-space: nowrap;
   vertical-align: middle;

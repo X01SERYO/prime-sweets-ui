@@ -91,7 +91,7 @@ Detal quantities stay whole units. Por mayor quantities accept a decimal or a fr
 
 `RouteAccounting` has `totals.sold`, `totals.profit`, and one row per delivery date.
 
-`CounterAccounting` has `totals.sold`, `totals.profit`, `totals.expenses`, `totals.byMethod`, `cashToRecord`, and one row per closing. `cashToRecord` is the oldest tracked closing without cash, or `null`. Each closing has `days`, `expenses`, `expensesTotal`, `cashStatus` (`NOT_TRACKED`, `BLOCKED`, `PENDING`, `RECORDED`), `suggestedOpening`, and `cash`. The UI displays these figures. It does not calculate money.
+`CounterAccounting` has `totals.sold`, `totals.profit`, `totals.expenses`, `totals.byMethod`, `cashToRecord`, and one row per closing. `cashToRecord` is the oldest tracked closing without cash, or `null`. Each closing has `days`, `expenses`, `expensesTotal`, `cashStatus` (`NOT_TRACKED`, `BLOCKED`, `PENDING`, `RECORDED`), `cashEditable`, `suggestedOpening`, `tillBalance`, and `cash`. Sold, methods, expenses, and the stored cash figures come from the API. While the user types, the row calculates the live error from those figures and the typed amounts.
 
 ## Purchase order
 

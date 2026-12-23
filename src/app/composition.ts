@@ -61,6 +61,8 @@ import { HttpClosingCash } from '@/modules/accounting/adapters/infrastructure/ht
 import { GetCounterAccountingUseCase } from '@/modules/accounting/application/use-cases/getCounterAccounting.useCase';
 import { GetRouteAccountingUseCase } from '@/modules/accounting/application/use-cases/getRouteAccounting.useCase';
 import { RecordClosingCashUseCase } from '@/modules/accounting/application/use-cases/recordClosingCash.useCase';
+import { RecordClosingTillUseCase } from '@/modules/accounting/application/use-cases/recordClosingTill.useCase';
+
 import { HttpCounterExpense } from '@/modules/counter-sales/adapters/infrastructure/httpCounterExpense';
 import { AddCounterExpenseUseCase } from '@/modules/counter-sales/application/use-cases/addCounterExpense.useCase';
 import { DeleteCounterExpenseUseCase } from '@/modules/counter-sales/application/use-cases/deleteCounterExpense.useCase';
@@ -133,6 +135,7 @@ export interface AppContainer {
   getRouteAccounting: GetRouteAccountingUseCase;
   getCounterAccounting: GetCounterAccountingUseCase;
   recordClosingCash: RecordClosingCashUseCase;
+  recordClosingTill: RecordClosingTillUseCase;
   listSuppliers: ListSuppliersUseCase;
   createSupplier: CreateSupplierUseCase;
   renameSupplier: RenameSupplierUseCase;
@@ -207,6 +210,7 @@ export function createAppContainer(): AppContainer {
     getRouteAccounting: new GetRouteAccountingUseCase(accounting),
     getCounterAccounting: new GetCounterAccountingUseCase(accounting),
     recordClosingCash: new RecordClosingCashUseCase(new HttpClosingCash(http)),
+    recordClosingTill: new RecordClosingTillUseCase(new HttpClosingCash(http)),
     listSuppliers: new ListSuppliersUseCase(purchasing),
     createSupplier: new CreateSupplierUseCase(purchasing),
     renameSupplier: new RenameSupplierUseCase(purchasing),

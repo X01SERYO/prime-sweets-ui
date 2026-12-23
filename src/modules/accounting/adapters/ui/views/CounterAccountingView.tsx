@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { Info } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { GetCounterAccountingUseCase } from '@/modules/accounting/application/use-cases/getCounterAccounting.useCase';
 import type { RecordClosingCashUseCase } from '@/modules/accounting/application/use-cases/recordClosingCash.useCase';
+import type { RecordClosingTillUseCase } from '@/modules/accounting/application/use-cases/recordClosingTill.useCase';
 import { useAccountingRange } from '@/modules/accounting/adapters/ui/hooks/useAccountingRange';
 import { useCounterAccounting } from '@/modules/accounting/adapters/ui/hooks/useCounterAccounting';
 import { AccountingRangePicker } from '@/modules/accounting/adapters/ui/views/AccountingRangePicker';
@@ -18,28 +20,21 @@ const WIDE_QUERY = '(min-width: 64rem)';
 
 export function CounterAccountingView({
   getCounter,
-  recordCash
+  recordCash,
+  recordTill
 }: {
   getCounter: GetCounterAccountingUseCase;
   recordCash: RecordClosingCashUseCase;
+  recordTill: RecordClosingTillUseCase;
 }) {
   const { t } = useLocale();
   const range = useAccountingRange();
   const { data, loading, error, reload } = useCounterAccounting(getCounter, range.from, range.to, range.inverted);
   const [openIds, setOpenIds] = useState<string[]>([]);
-  const [cashId, setCashId] = useState<string | null>(null);
-  const promptedCashId = useRef<string | null>(null);
   const wide = useWideAccounting();
   const pendingCash = data?.cashToRecord ?? null;
   const pendingOutsideRange = Boolean(pendingCash && !data?.closings.some(closing => closing.id === pendingCash.id));
-
-  useEffect(() => {
-    if (!pendingCash || promptedCashId.current === pendingCash.id) {
-      return;
-    }
-    promptedCashId.current = pendingCash.id;
-    setCashId(pendingCash.id);
-  }, [pendingCash]);
+  const rows = pendingCash && pendingOutsideRange ? [pendingCash, ...(data?.closings ?? [])] : (data?.closings ?? []);
 
   function toggle(id: string) {
     setOpenIds(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
@@ -60,21 +55,7 @@ export function CounterAccountingView({
               <div className="is-expenses"><span>{t('accountingExpenses')}</span><b>{formatCurrency(data.totals.expenses)}</b></div>
               <div className="is-profit"><span>{t('accountingProfit')}</span><b>{formatCurrency(data.totals.profit)}</b></div>
             </div>
-            {pendingCash && pendingOutsideRange ? (
-              <div hidden>
-                <ClosingRow
-                  closing={pendingCash}
-                  open={false}
-                  layout="card"
-                  onToggle={() => undefined}
-                  recordCash={recordCash}
-                  onSaved={reload}
-                  cashRequested={cashId === pendingCash.id}
-                  onCashRequest={setCashId}
-                />
-              </div>
-            ) : null}
-            {data.closings.length === 0 ? (
+            {rows.length === 0 ? (
               <StatusMessage tone="info">
                 {t('accountingEmptyCounter')}{' '}
                 <Link to={COUNTER_CLOSE_PATH}>{t('accountingGoClose')}</Link>
@@ -89,12 +70,20 @@ export function CounterAccountingView({
                       <th>{t('accountingCashSold')}</th>
                       <th>{t('accountingNequi')}</th>
                       <th>{t('accountingExpenses')}</th>
-                      <th>{t('accountingProfit')}</th>
+                      <th>{t('accountingCounted')}</th>
+                      <th>{t('accountingSaved')}</th>
+                      <th>{t('accountingBalance')}</th>
+                      <th title={t('accountingErrorHelp')}>
+                        <span className="closing-error-head">
+                          {t('accountingDifference')}
+                          <Info aria-hidden="true" strokeWidth={1.8} />
+                        </span>
+                      </th>
                       <th>{t('accountingCashColumn')}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.closings.map(closing => (
+                    {rows.map(closing => (
                       <ClosingRow
                         key={closing.id}
                         closing={closing}
@@ -102,9 +91,8 @@ export function CounterAccountingView({
                         layout="table"
                         onToggle={() => toggle(closing.id)}
                         recordCash={recordCash}
+                        recordTill={recordTill}
                         onSaved={reload}
-                        cashRequested={cashId === closing.id}
-                        onCashRequest={setCashId}
                       />
                     ))}
                   </tbody>
@@ -112,7 +100,7 @@ export function CounterAccountingView({
               </div>
             ) : (
               <div className="closing-list">
-                {data.closings.map(closing => (
+                {rows.map(closing => (
                   <ClosingRow
                     key={closing.id}
                     closing={closing}
@@ -120,9 +108,8 @@ export function CounterAccountingView({
                     layout="card"
                     onToggle={() => toggle(closing.id)}
                     recordCash={recordCash}
+                    recordTill={recordTill}
                     onSaved={reload}
-                    cashRequested={cashId === closing.id}
-                    onCashRequest={setCashId}
                   />
                 ))}
               </div>

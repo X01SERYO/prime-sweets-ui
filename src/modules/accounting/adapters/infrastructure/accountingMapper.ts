@@ -65,6 +65,7 @@ function toClosing(value: unknown): AccountingClosing {
     cashStatus: cashStatus(row.cashStatus),
     cashEditable: row.cashEditable === true || cashStatus(row.cashStatus) === 'PENDING',
     suggestedOpening: row.suggestedOpening == null ? null : money(row.suggestedOpening),
+    tillBalance: row.tillBalance == null ? null : money(row.tillBalance),
     cash: row.cash == null ? null : toClosingCash(row.cash)
   };
 }

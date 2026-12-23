@@ -60,6 +60,7 @@ export type AccountingClosing = {
   cashStatus: CashStatus;
   cashEditable: boolean;
   suggestedOpening: number | null;
+  tillBalance: number | null;
   cash: ClosingCash | null;
 };
 
@@ -75,4 +76,9 @@ export type CashDraft = {
   openingBalance: number;
   countedCash: number;
   savedCash: number;
+  tillBalance?: number;
+};
+
+export type TillDraft = {
+  tillBalance: number;
 };
