@@ -1,4 +1,4 @@
-import { ClipboardList, Plus, Truck } from 'lucide-react';
+import { Calculator, ClipboardList, Plus, Truck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useDaySummary, useWeekSaleCounts } from '@/modules/sales/adapters/ui/hooks/useDaySummary';
@@ -9,6 +9,7 @@ import { formatCurrency } from '@/shared/domain/money';
 import { formatQuantity } from '@/shared/domain/quantity';
 import { useLocale } from '@/shared/i18n/useLocale';
 import type { MessageKey } from '@/shared/i18n/messages';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import './weekHome.css';
 
@@ -122,7 +123,7 @@ export function WeekHome({ listSales }: WeekHomeProps) {
       ) : null}
 
       {loading ? <StatusMessage tone="info">{t('daySummaryLoading')}</StatusMessage> : null}
-      {failed ? <StatusMessage tone="error">{t('daySummaryFailed')}</StatusMessage> : null}
+      {failed ? <ScreenToast tone="error" title={t('toastError')} message={t('daySummaryFailed')} onDone={() => undefined} /> : null}
 
       <div className="wholesale-grid">
         <section className="wholesale-panel" aria-label={t('daySales')}>
@@ -179,6 +180,10 @@ export function WeekHome({ listSales }: WeekHomeProps) {
                 {t('loadSheet')}
                 <small>{confirmedUnits ? t('unitsToLoad').replace('{count}', formatUnits(confirmedUnits)) : t('nothingToLoad')}</small>
               </span>
+            </Link>
+            <Link className="wholesale-shortcut" to="/route/accounting">
+              <Calculator aria-hidden="true" strokeWidth={2} />
+              <span>{t('accountingSection')}</span>
             </Link>
           </div>
         </aside>

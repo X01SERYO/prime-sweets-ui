@@ -20,6 +20,7 @@ import type { MessageKey } from '@/shared/i18n/messages';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { ScreenTitle } from '@/shared/ui/BackButton';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import './daySalesList.css';
 
@@ -182,9 +183,9 @@ export function DaySalesList({ deliveryDate, listDeliverySales, voidSale, delete
       <p className="dl-hint">{t('deliverySalesHint')}</p>
 
       {listed.loading ? <StatusMessage tone="info">{t('daySalesLoading')}</StatusMessage> : null}
-      {listed.error ? <StatusMessage tone="error">{t(listed.error)}</StatusMessage> : null}
-      {voiding.error && !pendingVoidId ? <StatusMessage tone="error">{t(voiding.error)}</StatusMessage> : null}
-      {printing.error ? <StatusMessage tone="error">{t(printing.error)}</StatusMessage> : null}
+      {listed.error ? <ScreenToast tone="error" title={t('toastError')} message={t(listed.error)} onDone={() => undefined} /> : null}
+      {voiding.error && !pendingVoidId ? <ScreenToast tone="error" title={t('toastError')} message={t(voiding.error)} onDone={() => undefined} /> : null}
+      {printing.error ? <ScreenToast tone="error" title={t('toastError')} message={t(printing.error)} onDone={() => undefined} /> : null}
 
       <div className="dl-filters">
         <div className="dl-chips" role="group" aria-label={t('filterByStatus')}>

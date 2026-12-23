@@ -1,13 +1,7 @@
+import { fractionToDecimal, sanitizeDecimalQuantityInput } from '@/shared/domain/fraction';
+
 export function sanitizeQuantityInput(value: string): string {
-  const compact = value.replace(/\s/g, '').replace(/[^\d.,]/g, '');
-  const separatorAt = compact.search(/[.,]/);
-  if (separatorAt < 0) {
-    return compact;
-  }
-  const separator = compact[separatorAt];
-  const whole = compact.slice(0, separatorAt).replace(/\D/g, '');
-  const fraction = (compact.slice(separatorAt + 1).match(/^\d*/)?.[0] ?? '').slice(0, 3);
-  return `${whole}${separator}${fraction}`;
+  return sanitizeDecimalQuantityInput(value);
 }
 
 export function formatQuantityInput(quantity: number, separator: ',' | '.' = '.'): string {
@@ -16,6 +10,10 @@ export function formatQuantityInput(quantity: number, separator: ',' | '.' = '.'
 }
 
 export function parseQuantity(value: string): number | null {
+  if (value.includes('/')) {
+    const fraction = fractionToDecimal(value);
+    return fraction !== null && isSellableQuantity(fraction) ? fraction : null;
+  }
   const trimmed = value.trim().replace(/\s/g, '');
   if (!/^(\d+([.,]\d{0,3})?|[.,]\d{1,3})$/.test(trimmed)) {
     return null;

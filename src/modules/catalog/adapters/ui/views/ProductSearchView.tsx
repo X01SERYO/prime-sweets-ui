@@ -5,6 +5,7 @@ import type { ProductHit } from '@/modules/catalog/domain/models/productHit';
 import { formatCurrency } from '@/shared/domain/money';
 import { useProductSearch } from '@/modules/catalog/adapters/ui/hooks/useProductSearch';
 import { useLocale } from '@/shared/i18n/useLocale';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import '@/modules/catalog/adapters/ui/views/productSearch.css';
 
@@ -97,7 +98,7 @@ export function ProductSearchView({ searchProducts, onSelect, selecting, outcome
             </form>
           }
         >
-          {error ? <StatusMessage tone="error">{t(error)}</StatusMessage> : null}
+          {error ? <ScreenToast tone="error" title={t('toastError')} message={t(error)} onDone={() => undefined} /> : null}
           {!loading && !error && products.length === 0 ? (
             <StatusMessage tone="info">{t('noResults')}</StatusMessage>
           ) : null}

@@ -72,9 +72,10 @@ export class CreatePurchaseOrderUseCase {
   execute(
     supplierId: string,
     lines: { productId: string; quantity: number; itemName?: string }[],
-    assortment: { productId: string; itemName: string }[] = []
+    assortment: { productId: string; itemName: string }[] = [],
+    stock: { productId: string; quantity: number; itemName?: string }[] = []
   ): Promise<PurchaseOrder> {
-    return this.purchasing.createPurchaseOrder(supplierId, lines, assortment);
+    return this.purchasing.createPurchaseOrder(supplierId, lines, assortment, stock);
   }
 }
 
@@ -88,9 +89,10 @@ export class UpdatePurchaseOrderUseCase {
   execute(
     orderId: string,
     lines: { productId: string; quantity: number; itemName?: string }[],
-    assortment: { productId: string; itemName: string }[] = []
+    assortment: { productId: string; itemName: string }[] = [],
+    stock: { productId: string; quantity: number; itemName?: string }[] = []
   ): Promise<PurchaseOrder> {
-    return this.purchasing.updatePurchaseOrder(orderId, lines, assortment);
+    return this.purchasing.updatePurchaseOrder(orderId, lines, assortment, stock);
   }
 }
 

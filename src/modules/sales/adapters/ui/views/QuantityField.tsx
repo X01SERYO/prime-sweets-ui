@@ -1,4 +1,5 @@
 import { formatQuantityInput, parseQuantity, sanitizeQuantityInput } from '@/modules/sales/domain/quantity';
+import { replaceFractionInput } from '@/shared/domain/fraction';
 import { useLocale } from '@/shared/i18n/useLocale';
 
 export function QuantityField({
@@ -27,6 +28,10 @@ export function QuantityField({
     onChange(formatQuantityInput(next, value.includes(',') ? ',' : '.'));
   }
 
+  function showDecimal() {
+    onChange(replaceFractionInput(value, quantity => formatQuantityInput(quantity, value.includes(',') ? ',' : '.')));
+  }
+
   return (
     <div className="qty">
       <button className="btn btn-secondary" type="button" tabIndex={stepperTabIndex} aria-label={t('decreaseQuantity')} disabled={disabled || (current ?? 1) - 1 <= 0} onClick={() => step(-1)}>
@@ -37,9 +42,15 @@ export function QuantityField({
         disabled={disabled}
         autoFocus={autoFocus}
         tabIndex={inputTabIndex}
-        inputMode="decimal"
+        inputMode="text"
         aria-label={t('quantityName')}
         onChange={event => onChange(sanitizeQuantityInput(event.target.value))}
+        onBlur={showDecimal}
+        onKeyDown={event => {
+          if (event.key === 'Enter') {
+            showDecimal();
+          }
+        }}
       />
       <button className="btn btn-secondary" type="button" tabIndex={stepperTabIndex} aria-label={t('increaseQuantity')} disabled={disabled} onClick={() => step(1)}>
         +

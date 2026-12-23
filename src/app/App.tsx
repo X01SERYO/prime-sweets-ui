@@ -3,17 +3,19 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, Route, Routes, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { AppShellNav } from '@/app/AppShell';
 import { DeliveryDayCard } from '@/app/DeliveryDayCard';
-import { RetailSection } from '@/modules/retail-sales/adapters/ui/views/RetailSection';
-import { RetailHistoryView } from '@/modules/retail-sales/adapters/ui/views/RetailHistoryView';
-import { RetailTodayView } from '@/modules/retail-sales/adapters/ui/views/RetailTodayView';
-import { RetailCounterSaleView } from '@/modules/retail-sales/adapters/ui/views/RetailCounterSaleView';
-import { COUNTER_CLOSE_PATH, COUNTER_ROOT_PATH, counterSalePath, counterTodayPath } from '@/modules/retail-sales/adapters/ui/counterPaths';
-import type { CounterSaleType } from '@/modules/retail-sales/domain/models/retailDay';
+import { RetailSection } from '@/modules/counter-sales/adapters/ui/views/RetailSection';
+import { RetailHistoryView } from '@/modules/counter-sales/adapters/ui/views/RetailHistoryView';
+import { RetailTodayView } from '@/modules/counter-sales/adapters/ui/views/RetailTodayView';
+import { RetailCounterSaleView } from '@/modules/counter-sales/adapters/ui/views/RetailCounterSaleView';
+import { COUNTER_ACCOUNTING_PATH, COUNTER_CLOSE_PATH, COUNTER_EXPENSES_PATH, ROUTE_ACCOUNTING_PATH, counterSalePath, counterTodayPath } from '@/modules/counter-sales/adapters/ui/counterPaths';
+import { CounterExpensesView } from '@/modules/counter-sales/adapters/ui/views/CounterExpensesView';
+import { CounterAccountingView } from '@/modules/accounting/adapters/ui/views/CounterAccountingView';
+import { RouteAccountingView } from '@/modules/accounting/adapters/ui/views/RouteAccountingView';
+import type { CounterSaleType } from '@/modules/counter-sales/domain/models/retailDay';
 
 const COUNTER_SALE_TYPES: CounterSaleType[] = ['RETAIL', 'WHOLESALE'];
 import { SelectedCustomer } from '@/app/SelectedCustomer';
 import type { AppContainer } from '@/app/composition';
-import { CustomerList } from '@/modules/customers/adapters/ui/views/CustomerList';
 import { SaleCustomerChoice } from '@/modules/customers/adapters/ui/views/SaleCustomerChoice';
 import { LoadSheetList } from '@/modules/fulfillment-output/adapters/ui/views/LoadSheetList';
 import { useConfirmSale } from '@/modules/sales/adapters/ui/hooks/useConfirmSale';
@@ -22,8 +24,6 @@ import { useDraftSale } from '@/modules/sales/adapters/ui/hooks/useDraftSale';
 import { useSaleMutations } from '@/modules/sales/adapters/ui/hooks/useSaleMutations';
 import { DaySalesList } from '@/modules/sales/adapters/ui/views/DaySalesList';
 import { SaleLines, type PendingLine } from '@/modules/sales/adapters/ui/views/SaleLines';
-import { PurchaseOrderSheetView } from '@/modules/purchasing/adapters/ui/views/PurchaseOrderSheetView';
-import { PurchaseOrderView } from '@/modules/purchasing/adapters/ui/views/PurchaseOrderView';
 import { SupplierDetailView } from '@/modules/purchasing/adapters/ui/views/SupplierDetailView';
 import { SupplierListView } from '@/modules/purchasing/adapters/ui/views/SupplierListView';
 import { ProductAdmin } from '@/modules/catalog/adapters/ui/views/ProductAdmin';
@@ -37,6 +37,7 @@ import { NavigationHistory, ScreenTitle } from '@/shared/ui/BackButton';
 import { LoadingOverlay } from '@/shared/ui/LoadingOverlay';
 import { ScreenErrorBoundary, ScreenMonitor } from '@/shared/ui/Monitor';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 
 interface AppProps {
@@ -47,6 +48,9 @@ function SupplierPage({ container }: { container: AppContainer }) {
   const { supplierId = '' } = useParams();
   const [params] = useSearchParams();
   const orderId = params.get('order');
+  if (!isRecordId(supplierId)) {
+    return <MissingScreen />;
+  }
   return (
     <SupplierDetailView
       supplierId={supplierId}
@@ -61,20 +65,8 @@ function SupplierPage({ container }: { container: AppContainer }) {
   );
 }
 
-function PurchaseSheetPage({ container }: { container: AppContainer }) {
-  const { supplierId = '' } = useParams();
-  return (
-    <PurchaseOrderSheetView
-      supplierId={supplierId}
-      getSupplier={container.getSupplier}
-      createPurchaseOrder={container.createPurchaseOrder}
-    />
-  );
-}
-
-function PurchaseOrderPage({ container }: { container: AppContainer }) {
-  const { orderId = '' } = useParams();
-  return <PurchaseOrderView orderId={orderId} getPurchaseOrder={container.getPurchaseOrder} />;
+function isRecordId(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 
 function DeliverySalesPage({ container }: { container: AppContainer }) {
@@ -196,7 +188,7 @@ function SaleSearch({ container }: { container: AppContainer }) {
           }
         />
       )}
-      {customerError ? <StatusMessage tone="error">{t(customerError)}</StatusMessage> : null}
+      {customerError ? <ScreenToast tone="error" title={t('toastError')} message={t(customerError)} onDone={() => setCustomerError(null)} /> : null}
       {shownCustomerId ? (
         <DeliveryDayCard
           selectedDate={draft.sale?.deliveryDate ?? null}
@@ -214,7 +206,7 @@ function SaleSearch({ container }: { container: AppContainer }) {
           }}
         />
       ) : null}
-      {deliveryError ? <StatusMessage tone="error">{t(deliveryError)}</StatusMessage> : null}
+      {deliveryError ? <ScreenToast tone="error" title={t('toastError')} message={t(deliveryError)} onDone={() => setDeliveryError(null)} /> : null}
       {pendingMove && draft.sale ? (
         <ConfirmDialog
           title={t('changeDeliveryDay')}
@@ -412,8 +404,6 @@ export function App({ container }: AppProps) {
           />
           <Route element={session ? <Outlet /> : <ReturnToLogin />}>
           <Route path="/" element={<WeekHome listSales={container.listDeliverySales} />} />
-          <Route path="/sales-day" element={<Navigate to="/" replace />} />
-          <Route path="/products/new" element={<Navigate to="/products" replace />} />
           <Route
             path="/products"
             element={
@@ -427,13 +417,10 @@ export function App({ container }: AppProps) {
               />
             }
           />
-          <Route path="/customers" element={<CustomerList createCustomer={container.createCustomer} />} />
           <Route path="/delivery-sales" element={<DeliverySalesPage container={container} />} />
-          <Route path="/day-sales/:salesDayId?" element={<Navigate to="/" replace />} />
           <Route path="/sales" element={<SaleSearch container={container} />} />
           <Route path="/load-sheets" element={<LoadSheetList listLoadSheet={container.listLoadSheet} />} />
-          <Route path="/purchasing/orders/:orderId" element={<PurchaseOrderPage container={container} />} />
-          <Route path="/purchasing/:supplierId/order" element={<PurchaseSheetPage container={container} />} />
+          <Route path={ROUTE_ACCOUNTING_PATH} element={<RouteAccountingView getRoute={container.getRouteAccounting} />} />
           <Route path="/purchasing/:supplierId" element={<SupplierPage container={container} />} />
           <Route
             path="/purchasing"
@@ -446,17 +433,34 @@ export function App({ container }: AppProps) {
               />
             }
           />
-          <Route path={COUNTER_ROOT_PATH} element={<Navigate to={counterTodayPath('RETAIL')} replace />} />
-          <Route path="/retail-sales" element={<Navigate to={counterTodayPath('RETAIL')} replace />} />
-          <Route path="/retail-sales/sale" element={<Navigate to={counterSalePath('RETAIL')} replace />} />
-          <Route path="/retail-sales/wholesale" element={<Navigate to={counterTodayPath('WHOLESALE')} replace />} />
-          <Route path="/retail-sales/wholesale/sale" element={<Navigate to={counterSalePath('WHOLESALE')} replace />} />
-          <Route path="/retail-sales/history" element={<Navigate to={COUNTER_CLOSE_PATH} replace />} />
           <Route
             path={COUNTER_CLOSE_PATH}
             element={
-              <RetailSection>
+              <RetailSection page="close">
                 <RetailHistoryView listDays={container.listRetailDays} reviewDays={container.reviewRetailDays} />
+              </RetailSection>
+            }
+          />
+          <Route
+            path={COUNTER_EXPENSES_PATH}
+            element={
+              <RetailSection page="expenses">
+                <CounterExpensesView
+                  listExpenses={container.listCounterExpenses}
+                  addExpense={container.addCounterExpense}
+                  updateExpense={container.updateCounterExpense}
+                  deleteExpense={container.deleteCounterExpense}
+                  listSuppliers={container.listSuppliers}
+                  createSupplier={container.createSupplier}
+                />
+              </RetailSection>
+            }
+          />
+          <Route
+            path={COUNTER_ACCOUNTING_PATH}
+            element={
+              <RetailSection page="accounting">
+                <CounterAccountingView getCounter={container.getCounterAccounting} recordCash={container.recordClosingCash} />
               </RetailSection>
             }
           />
@@ -470,7 +474,6 @@ export function App({ container }: AppProps) {
                   saleType={saleType}
                   searchProducts={container.searchRetailProducts}
                   listPaymentMethods={container.listPaymentMethods}
-                  addItem={container.addRetailItem}
                   sellSet={container.sellRetailSet}
                 />
               }
@@ -494,7 +497,7 @@ export function App({ container }: AppProps) {
               }
             />
           ])}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<MissingScreen />} />
           </Route>
         </Routes>
         </ScreenErrorBoundary>
@@ -502,6 +505,16 @@ export function App({ container }: AppProps) {
       </div>
     </div>
     </NavigationHistory>
+  );
+}
+
+function MissingScreen() {
+  const { t } = useLocale();
+  return (
+    <section className="stack">
+      <ScreenTitle>{t('screenMissing')}</ScreenTitle>
+      <StatusMessage tone="info">{t('screenMissingHint')}</StatusMessage>
+    </section>
   );
 }
 

@@ -6,7 +6,6 @@ import { customerErrorKey } from '@/modules/customers/adapters/ui/hooks/customer
 import type { CustomerModel } from '@/modules/customers/domain/models/customer';
 import { useLocale } from '@/shared/i18n/useLocale';
 import type { MessageKey } from '@/shared/i18n/messages';
-import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { ScreenToast } from '@/shared/ui/ScreenToast';
 
 const documentTypes = ['CC', 'NIT', 'CE', 'PA', 'TI'] as const;
@@ -119,7 +118,7 @@ export function CustomerFormDialog({ customer, createCustomer, updateCustomer, o
           <label htmlFor="sale-customer-address">{t('address')}</label>
           <input id="sale-customer-address" value={address} disabled={saving} onChange={event => setAddress(event.target.value)} />
         </details>
-        {error ? <StatusMessage tone="error">{t(error)}</StatusMessage> : null}
+        {error ? <ScreenToast tone="error" title={t('toastError')} message={t(error)} onDone={() => setError(null)} /> : null}
         {existsNotice ? (
           <ScreenToast tone="warning" title={t('toastError')} message={t(existsNotice)} onDone={() => setExistsNotice(null)} />
         ) : null}

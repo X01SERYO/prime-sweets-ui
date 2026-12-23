@@ -4,8 +4,9 @@ import { identityMessages } from '@/shared/i18n/identity';
 import { listMessages } from '@/shared/i18n/lists';
 import { salesMessages } from '@/shared/i18n/sales';
 import { salesDayMessages } from '@/shared/i18n/salesDay';
-import { retailMessages } from '@/shared/i18n/retail';
+import { counterMessages } from '@/shared/i18n/counter';
 import { purchasingMessages } from '@/shared/i18n/purchasing';
+import { accountingMessages } from '@/shared/i18n/accounting';
 import { shellMessages } from '@/shared/i18n/shell';
 
 export type Locale = 'es' | 'en';
@@ -19,8 +20,9 @@ export const messages = {
     ...customerMessages.es,
     ...salesMessages.es,
     ...listMessages.es,
-    ...retailMessages.es,
-    ...purchasingMessages.es
+    ...counterMessages.es,
+    ...purchasingMessages.es,
+    ...accountingMessages.es
   },
   en: {
     ...shellMessages.en,
@@ -30,8 +32,9 @@ export const messages = {
     ...customerMessages.en,
     ...salesMessages.en,
     ...listMessages.en,
-    ...retailMessages.en,
-    ...purchasingMessages.en
+    ...counterMessages.en,
+    ...purchasingMessages.en,
+    ...accountingMessages.en
   }
 } as const;
 

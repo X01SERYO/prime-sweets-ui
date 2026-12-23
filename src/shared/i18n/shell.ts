@@ -13,7 +13,6 @@ export const shellMessages = catalog(
     viewLoadSheet: 'Ver cargue de este día',
     wholesaleSection: 'Ruta',
     accountingSection: 'Contabilidad',
-    accountingUnavailable: 'Módulo no disponible',
     retailSection: 'Punto de venta',
     counterRetail: 'Detal',
     counterWholesale: 'Por mayor',
@@ -26,6 +25,8 @@ export const shellMessages = catalog(
     loadingTimedOut: 'La espera fue demasiado larga. Recargue la página.',
     loadingReload: 'Recargar',
     home: 'Menú principal',
+    navExpand: 'Expandir',
+    navCollapse: 'Contraer',
     back: 'Volver',
     previousWeek: 'Semana anterior',
     nextWeek: 'Semana siguiente',
@@ -52,7 +53,9 @@ export const shellMessages = catalog(
     nothingToLoad: 'Nada que cargar',
     unitsToLoad: '{count} unidades',
     daySaleCountOne: '1 venta',
-    daySaleCount: '{count} ventas'
+    daySaleCount: '{count} ventas',
+    screenMissing: 'Esta pantalla no existe',
+    screenMissingHint: 'Use el menú para abrir una sección disponible.'
   },
   {
     languageLabel: 'Switch language to Spanish',
@@ -66,7 +69,6 @@ export const shellMessages = catalog(
     viewLoadSheet: 'View this day’s load sheet',
     wholesaleSection: 'Route',
     accountingSection: 'Accounting',
-    accountingUnavailable: 'Module not available',
     retailSection: 'Point of sale',
     counterRetail: 'Retail',
     counterWholesale: 'Wholesale',
@@ -79,6 +81,8 @@ export const shellMessages = catalog(
     loadingTimedOut: 'This is taking too long. Reload the page.',
     loadingReload: 'Reload',
     home: 'Main menu',
+    navExpand: 'Expand',
+    navCollapse: 'Collapse',
     back: 'Back',
     previousWeek: 'Previous week',
     nextWeek: 'Next week',
@@ -105,6 +109,8 @@ export const shellMessages = catalog(
     nothingToLoad: 'Nothing to load',
     unitsToLoad: '{count} units',
     daySaleCountOne: '1 sale',
-    daySaleCount: '{count} sales'
+    daySaleCount: '{count} sales',
+    screenMissing: 'This screen does not exist',
+    screenMissingHint: 'Use the menu to open an available section.'
   }
 );

@@ -15,7 +15,7 @@ export interface SaleModel {
   id: string;
   sellerId: string;
   customerId: string;
-  captureDate: string;
+  businessDate: string;
   deliveryDate: string;
   status: SaleStatus;
   invoiceNumber: string | null;

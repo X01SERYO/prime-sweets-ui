@@ -9,6 +9,7 @@ import { formatQuantity } from '@/shared/domain/quantity';
 import type { MessageKey } from '@/shared/i18n/messages';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { QuantityField } from '@/modules/sales/adapters/ui/views/QuantityField';
 import { parseQuantity } from '@/modules/sales/domain/quantity';
@@ -119,7 +120,7 @@ export function SaleLines({
     <section className="stack">
       {loading ? <StatusMessage tone="info">{t('saleLoading')}</StatusMessage> : null}
       {error ? <StatusMessage tone="error">{t(error)}</StatusMessage> : null}
-      {lineError && !pending ? <StatusMessage tone="error">{t(lineError)}</StatusMessage> : null}
+      {lineError && !pending ? <ScreenToast tone="error" title={t('toastError')} message={t(lineError)} onDone={() => undefined} /> : null}
       {pending ? (
         <PendingCard
           pending={pending}
@@ -196,7 +197,7 @@ export function SaleLines({
       ) : null}
       {sale ? (
         <div className="sale-dock">
-          {confirmError ? <StatusMessage tone="error">{t(confirmError)}</StatusMessage> : null}
+          {confirmError ? <ScreenToast tone="error" title={t('toastError')} message={t(confirmError)} onDone={() => undefined} /> : null}
           {editNotice ? (
             <ConfirmDialog
               title={t('saleLineInProgressTitle')}
@@ -865,7 +866,7 @@ function PendingCard({
   const [quantity, setQuantity] = useState('1');
   const lineQuantity = parseQuantity(quantity);
   const lineTotal =
-    pending.unitPrice !== null && lineQuantity !== null ? Math.round(pending.unitPrice * lineQuantity * 100) / 100 : null;
+    pending.unitPrice !== null && lineQuantity !== null ? previewLineTotal(pending.unitPrice, lineQuantity) : null;
 
   function save() {
     if (lineQuantity === null) {
@@ -960,7 +961,7 @@ function PendingCard({
             </button>
           </div>
         </div>
-        {error ? <StatusMessage tone="error">{t(error)}</StatusMessage> : null}
+        {error ? <ScreenToast tone="error" title={t('toastError')} message={t(error)} onDone={() => undefined} /> : null}
       </form>
     </dialog>
   );

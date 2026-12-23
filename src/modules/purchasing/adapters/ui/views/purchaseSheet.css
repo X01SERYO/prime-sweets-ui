@@ -155,14 +155,16 @@ dialog.modal.order-text-modal {
 
 .supplier-screen {
   gap: 0;
+  width: min(100%, 42rem);
+  margin-inline: auto;
 }
 
 .supplier-heading {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 1.25rem;
-  margin-bottom: 1.4rem;
+  gap: 1rem;
+  margin-bottom: 1rem;
 }
 
 .supplier-heading h1 {
@@ -233,8 +235,8 @@ dialog.modal.order-text-modal {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin-bottom: 1rem;
-  padding: 0.9rem;
+  margin: 0 0 0.85rem;
+  padding: 0.55rem 0.7rem;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: #fff;
@@ -266,22 +268,6 @@ dialog.modal.order-text-modal {
   white-space: nowrap;
 }
 
-.supplier-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0.4rem 0 0.7rem;
-}
-
-.supplier-section-head h2 {
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.supplier-section-head small {
-  color: var(--muted);
-}
-
 .supplier-empty {
   margin: 0;
   padding: 2rem;
@@ -295,7 +281,7 @@ dialog.modal.order-text-modal {
 .supplier-list {
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0;
   width: 100%;
   margin: 0;
   padding: 0;
@@ -306,19 +292,20 @@ dialog.modal.order-text-modal {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.25rem;
+  gap: 0.75rem;
   width: 100%;
   margin: 0;
-  padding: 1rem 1.15rem;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: #fff;
+  padding: 0.7rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
 }
 
 .supplier-main {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.7rem;
   min-width: 0;
 }
 
@@ -347,19 +334,59 @@ dialog.modal.order-text-modal {
   line-height: 1.15;
 }
 
-.supplier-row-actions .btn {
-  padding: 0.55rem 1rem;
-  border-radius: 24px;
-  background: var(--orange);
-  color: #fff;
-  box-shadow: 0 4px 10px #ff5a0020;
-  white-space: nowrap;
+.supplier-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--deep);
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.supplier-row-actions .btn-secondary {
-  background: #fff;
-  color: #07566a;
-  box-shadow: inset 0 0 0 1px #07566a;
+.supplier-icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+}
+
+.supplier-icon:hover {
+  background: #e8f3f4;
+}
+
+.supplier-icon:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.supplier-order svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+}
+
+.supplier-order {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--orange);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 10px #ff5a0020;
+  white-space: nowrap;
 }
 
 .supplier-create {
@@ -434,6 +461,7 @@ dialog.modal.order-text-modal {
 .supplier-row-actions {
   display: flex;
   flex-wrap: nowrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
 }
@@ -458,7 +486,7 @@ dialog.modal.order-text-modal {
 }
 
 .purchase-sheet .qty-entry input {
-  width: 6rem;
+  width: 4rem;
   border: 2px solid var(--deep);
   background: #fff;
 }
@@ -474,13 +502,36 @@ dialog.modal.order-text-modal {
 
 .purchase-sheet th,
 .purchase-sheet td {
-  padding: 0.4rem 0.5rem;
+  padding: 0.35rem 0.3rem;
   text-align: left;
   white-space: nowrap;
 }
 
+.purchase-sheet th {
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.purchase-sheet td:nth-child(2),
+.purchase-sheet th:nth-child(2),
+.purchase-sheet td:nth-child(3),
+.purchase-sheet th:nth-child(3) {
+  white-space: normal;
+}
+
+.purchase-sheet td:nth-child(3),
+.purchase-sheet th:nth-child(3) {
+  min-width: 6.5rem;
+}
+
+.purchase-sheet td:last-child .btn {
+  min-height: 2rem;
+  padding: 0 0.45rem;
+  font-size: 0.78rem;
+}
+
 .purchase-sheet input {
-  width: 10rem;
+  width: 4rem;
 }
 
 .purchase-detail {
@@ -510,7 +561,7 @@ dialog.modal.order-text-modal {
   flex-direction: column;
   gap: 0.35rem;
   margin: 0;
-  padding: 0;
+  padding: 0 0 7rem;
   list-style: none;
 }
 
@@ -529,7 +580,7 @@ dialog.modal.order-text-modal {
 
 .purchase-card-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto 1.1rem;
+  grid-template-columns: minmax(0, 1fr) auto auto auto 1.1rem;
   gap: 0.35rem;
   align-items: center;
   width: 100%;
@@ -578,8 +629,9 @@ dialog.modal.order-text-modal {
 
 .purchase-card-meta {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.4rem;
+  gap: 0.2rem 0.4rem;
   min-width: 0;
   font-size: 0.72rem;
 }
@@ -601,25 +653,50 @@ dialog.modal.order-text-modal {
 }
 
 .purchase-card-qty {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 0.45rem 0.55rem;
+}
+
+.purchase-card-qty label {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.purchase-card-qty label span {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 
 .purchase-card-qty input {
-  width: 3.6rem;
-  min-height: 2rem;
+  width: 100%;
+  min-height: 2.15rem;
 }
 
 .purchase-card-qty b {
-  margin-right: auto;
+  align-self: center;
   font-size: 0.9rem;
 }
 
 .purchase-card-qty .btn {
-  min-height: 2rem;
+  justify-self: end;
+  min-height: 2.15rem;
   padding: 0 0.55rem;
   font-size: 0.78rem;
+}
+
+@media (max-width: 63.99rem) {
+  .purchase-card-meta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .purchase-card-meta small {
+    white-space: normal;
+  }
 }
 
 @media (max-width: 40rem) {
@@ -632,13 +709,16 @@ dialog.modal.order-text-modal {
   .supplier-row {
     flex-direction: column;
     align-items: flex-start;
+    padding: 0.75rem 0;
   }
 
   .supplier-row-actions {
-    flex-wrap: wrap;
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
   }
 
-  .supplier-row-actions .btn {
+  .supplier-order {
     flex: 1 1 auto;
   }
 }

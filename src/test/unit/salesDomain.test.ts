@@ -29,6 +29,8 @@ test('a sale line keeps a suffix and a quantity of up to 3 decimals', () => {
   assert.equal(addedSaleLineName('SODA', 'SODA roja'), 'Roja');
   assert.equal(addedSaleLineName('SODA', 'SODA'), null);
   assert.equal(previewLineTotal(1000, 1.5), 1500);
+  assert.equal(previewLineTotal(2212, 0.5), 1200);
+  assert.equal(previewLineTotal(2300, 0.5), 1150);
   assert.equal(isSellableQuantity(1.25), true);
   assert.equal(isSellableQuantity(0), false);
   assert.equal(canEditSaleLines('CONFIRMED'), false);

@@ -21,7 +21,7 @@ import { formatQuantity } from '@/shared/domain/quantity';
 import { useLocale } from '@/shared/i18n/useLocale';
 import type { MessageKey } from '@/shared/i18n/messages';
 import { ScreenTitle } from '@/shared/ui/BackButton';
-import { StatusMessage } from '@/shared/ui/StatusMessage';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import '@/modules/fulfillment-output/adapters/ui/views/loadSheet.css';
 
 interface LoadSheetListProps {
@@ -261,7 +261,7 @@ export function LoadSheetList({ listLoadSheet }: LoadSheetListProps) {
         ) : null}
       </div>
 
-      {sheet.error ? <StatusMessage tone="error">{t(sheet.error)}</StatusMessage> : null}
+      {sheet.error ? <ScreenToast tone="error" title={t('toastError')} message={t(sheet.error)} onDone={() => undefined} /> : null}
 
       {!sheet.loading && !sheet.error && rows.length === 0 ? (
         <div className="ls-empty">

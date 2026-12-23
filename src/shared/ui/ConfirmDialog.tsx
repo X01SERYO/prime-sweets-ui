@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { StatusMessage } from '@/shared/ui/StatusMessage';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 
 interface ConfirmDialogProps {
   title: string;
@@ -81,7 +81,7 @@ export function ConfirmDialog({
       )}
       {message ? <p>{message}</p> : null}
       {children}
-      {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+      {error ? <ScreenToast tone="error" message={error} onDone={() => undefined} /> : null}
       <div className="modal-actions modal-actions-end">
         {hideCancel ? null : (
           <button className="btn btn-secondary" type="button" disabled={busy} onClick={onCancel}>

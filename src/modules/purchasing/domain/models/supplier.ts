@@ -14,7 +14,14 @@ export interface SupplierProduct {
   previousQuantity: number | null;
   lastQuantity: number | null;
   lastItemName: string | null;
-  items: { itemName: string; lastQuantity: number | null }[];
+  lastStockQuantity: number | null;
+  previousStockQuantity: number | null;
+  items: {
+    itemName: string;
+    lastQuantity: number | null;
+    lastStockQuantity: number | null;
+    previousStockQuantity: number | null;
+  }[];
 }
 
 export interface SupplierSheet {

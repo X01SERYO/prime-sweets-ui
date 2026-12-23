@@ -44,18 +44,28 @@ import { ListInvoicesUseCase } from '@/modules/fulfillment-output/application/us
 import { ListLoadSheetUseCase } from '@/modules/fulfillment-output/application/use-cases/listLoadSheet.useCase';
 import { PrintInvoicesUseCase } from '@/modules/fulfillment-output/application/use-cases/printInvoices.useCase';
 import { ShareInvoiceImageUseCase } from '@/modules/fulfillment-output/application/use-cases/shareInvoiceImage.useCase';
-import { HttpRetailDay } from '@/modules/retail-sales/adapters/infrastructure/httpRetailDay';
+import { HttpRetailDay } from '@/modules/counter-sales/adapters/infrastructure/httpRetailDay';
 import { HttpPaymentMethod } from '@/modules/sales/adapters/infrastructure/httpPaymentMethod';
 import { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
-import { SellRetailSetUseCase } from '@/modules/retail-sales/application/use-cases/sellRetailSet.useCase';
-import { HttpRetailProductSearch } from '@/modules/retail-sales/adapters/infrastructure/httpRetailProductSearch';
-import { AddRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/addRetailItem.useCase';
-import { GetTodayRetailDayUseCase } from '@/modules/retail-sales/application/use-cases/getTodayRetailDay.useCase';
-import { ListRetailDaysUseCase } from '@/modules/retail-sales/application/use-cases/listRetailDays.useCase';
-import { RemoveRetailItemUseCase } from '@/modules/retail-sales/application/use-cases/removeRetailItem.useCase';
-import { ReviewRetailDaysUseCase } from '@/modules/retail-sales/application/use-cases/reviewRetailDays.useCase';
-import { SearchRetailProductsUseCase } from '@/modules/retail-sales/application/use-cases/searchRetailProducts.useCase';
-import { SetRetailItemQuantityUseCase } from '@/modules/retail-sales/application/use-cases/setRetailItemQuantity.useCase';
+import { SellRetailSetUseCase } from '@/modules/counter-sales/application/use-cases/sellRetailSet.useCase';
+import { HttpRetailProductSearch } from '@/modules/counter-sales/adapters/infrastructure/httpRetailProductSearch';
+import { AddRetailItemUseCase } from '@/modules/counter-sales/application/use-cases/addRetailItem.useCase';
+import { GetTodayRetailDayUseCase } from '@/modules/counter-sales/application/use-cases/getTodayRetailDay.useCase';
+import { ListRetailDaysUseCase } from '@/modules/counter-sales/application/use-cases/listRetailDays.useCase';
+import { RemoveRetailItemUseCase } from '@/modules/counter-sales/application/use-cases/removeRetailItem.useCase';
+import { ReviewRetailDaysUseCase } from '@/modules/counter-sales/application/use-cases/reviewRetailDays.useCase';
+import { SearchRetailProductsUseCase } from '@/modules/counter-sales/application/use-cases/searchRetailProducts.useCase';
+import { SetRetailItemQuantityUseCase } from '@/modules/counter-sales/application/use-cases/setRetailItemQuantity.useCase';
+import { HttpAccounting } from '@/modules/accounting/adapters/infrastructure/httpAccounting';
+import { HttpClosingCash } from '@/modules/accounting/adapters/infrastructure/httpClosingCash';
+import { GetCounterAccountingUseCase } from '@/modules/accounting/application/use-cases/getCounterAccounting.useCase';
+import { GetRouteAccountingUseCase } from '@/modules/accounting/application/use-cases/getRouteAccounting.useCase';
+import { RecordClosingCashUseCase } from '@/modules/accounting/application/use-cases/recordClosingCash.useCase';
+import { HttpCounterExpense } from '@/modules/counter-sales/adapters/infrastructure/httpCounterExpense';
+import { AddCounterExpenseUseCase } from '@/modules/counter-sales/application/use-cases/addCounterExpense.useCase';
+import { DeleteCounterExpenseUseCase } from '@/modules/counter-sales/application/use-cases/deleteCounterExpense.useCase';
+import { ListCounterExpensesUseCase } from '@/modules/counter-sales/application/use-cases/listCounterExpenses.useCase';
+import { UpdateCounterExpenseUseCase } from '@/modules/counter-sales/application/use-cases/updateCounterExpense.useCase';
 import { HttpPurchasing } from '@/modules/purchasing/adapters/infrastructure/httpPurchasing';
 import {
   CreatePurchaseOrderUseCase,
@@ -116,6 +126,13 @@ export interface AppContainer {
   listPaymentMethods: ListPaymentMethodsUseCase;
   listRetailDays: ListRetailDaysUseCase;
   reviewRetailDays: ReviewRetailDaysUseCase;
+  listCounterExpenses: ListCounterExpensesUseCase;
+  addCounterExpense: AddCounterExpenseUseCase;
+  updateCounterExpense: UpdateCounterExpenseUseCase;
+  deleteCounterExpense: DeleteCounterExpenseUseCase;
+  getRouteAccounting: GetRouteAccountingUseCase;
+  getCounterAccounting: GetCounterAccountingUseCase;
+  recordClosingCash: RecordClosingCashUseCase;
   listSuppliers: ListSuppliersUseCase;
   createSupplier: CreateSupplierUseCase;
   renameSupplier: RenameSupplierUseCase;
@@ -136,6 +153,8 @@ export function createAppContainer(): AppContainer {
   );
   const auth = new HttpAuth(http);
   const purchasing = new HttpPurchasing(http);
+  const accounting = new HttpAccounting(http);
+  const expenses = new HttpCounterExpense(http);
   return {
     apiBaseUrl: env.apiBaseUrl,
     http,
@@ -181,6 +200,13 @@ export function createAppContainer(): AppContainer {
     listPaymentMethods: new ListPaymentMethodsUseCase(new HttpPaymentMethod(http)),
     listRetailDays: new ListRetailDaysUseCase(new HttpRetailDay(http)),
     reviewRetailDays: new ReviewRetailDaysUseCase(new HttpRetailDay(http)),
+    listCounterExpenses: new ListCounterExpensesUseCase(expenses),
+    addCounterExpense: new AddCounterExpenseUseCase(expenses),
+    updateCounterExpense: new UpdateCounterExpenseUseCase(expenses),
+    deleteCounterExpense: new DeleteCounterExpenseUseCase(expenses),
+    getRouteAccounting: new GetRouteAccountingUseCase(accounting),
+    getCounterAccounting: new GetCounterAccountingUseCase(accounting),
+    recordClosingCash: new RecordClosingCashUseCase(new HttpClosingCash(http)),
     listSuppliers: new ListSuppliersUseCase(purchasing),
     createSupplier: new CreateSupplierUseCase(purchasing),
     renameSupplier: new RenameSupplierUseCase(purchasing),

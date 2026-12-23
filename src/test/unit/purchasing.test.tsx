@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { ReactNode } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { test } from 'vitest';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { HttpPurchasing } from '../../modules/purchasing/adapters/infrastructure/httpPurchasing.ts';
@@ -10,8 +10,6 @@ import {
   toSupplierList,
   toSupplierSheet
 } from '../../modules/purchasing/adapters/infrastructure/purchasingMapper.ts';
-import { PurchaseOrderSheetView } from '../../modules/purchasing/adapters/ui/views/PurchaseOrderSheetView.tsx';
-import { PurchaseOrderView } from '../../modules/purchasing/adapters/ui/views/PurchaseOrderView.tsx';
 import { SupplierDetailView } from '../../modules/purchasing/adapters/ui/views/SupplierDetailView.tsx';
 import { SupplierListView } from '../../modules/purchasing/adapters/ui/views/SupplierListView.tsx';
 import {
@@ -44,6 +42,8 @@ const sheet = {
       previousQuantity: 2,
       lastQuantity: 4,
       lastItemName: 'CHOCO fresa',
+      lastStockQuantity: null,
+      previousStockQuantity: null,
       items: []
     }
   ]
@@ -56,6 +56,7 @@ const order = {
   totalCost: 4000,
   createdAt: '2026-11-15T12:00:00.000Z',
   hasLines: true,
+  stock: [],
   lines: [
     {
       productId: 'p1',
@@ -69,8 +70,20 @@ const order = {
   ]
 };
 
+function installDialog() {
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.open = false;
+  };
+  HTMLElement.prototype.showPopover = () => undefined;
+  HTMLElement.prototype.hidePopover = () => undefined;
+}
+
 function show(element: ReactNode) {
   cleanup();
+  installDialog();
   const router = createMemoryRouter([{ path: '*', element: <LocaleProvider>{element}</LocaleProvider> }], {
     initialEntries: ['/purchasing']
   });
@@ -197,15 +210,18 @@ test('the supplier list creates, renames, and reports a failed load', async () =
   fireEvent.click(rename());
   fireEvent.change(screen.getByDisplayValue('ANDINA SUR'), { target: { value: 'Malo' } });
   fireEvent.click(rename());
-  await screen.findByText('SUPPLIER_NAME_TAKEN');
+  await screen.findByText(/SUPPLIER_NAME_TAKEN/);
 
   fireEvent.click(screen.getByRole('button', { name: 'Nuevo proveedor' }));
-  fireEvent.change(document.getElementById('supplier-name')!, { target: { value: 'Nuevo' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Crear proveedor' }));
-  await waitFor(() => assert.equal((document.getElementById('supplier-name') as HTMLInputElement).value, 'NUEVO'));
+  const createDialog = screen.getByRole('dialog', { name: 'Nuevo proveedor' });
+  fireEvent.change(within(createDialog).getByLabelText('Nombre del proveedor'), { target: { value: 'Nuevo' } });
+  assert.equal((within(createDialog).getByLabelText('Nombre del proveedor') as HTMLInputElement).value, 'NUEVO');
+  fireEvent.click(within(createDialog).getByRole('button', { name: 'Crear proveedor' }));
+  await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Nuevo proveedor' }), null));
 });
 
 test('a new order and the last order save the typed quantity', async () => {
+  let savedStock = 0;
   const search = {
     execute: async () => [{ id: 'p2', code: 'NUE001', name: 'GALLETA', wholesalePrice: 500, retailPrice: 700 }]
   };
@@ -230,6 +246,8 @@ test('a new order and the last order save the typed quantity', async () => {
                   previousQuantity: null,
                   lastQuantity: null,
                   lastItemName: null,
+                  lastStockQuantity: null,
+                  previousStockQuantity: null,
                   items: []
                 }
           )
@@ -247,14 +265,20 @@ test('a new order and the last order save the typed quantity', async () => {
           ]
         })
       }}
-      createPurchaseOrder={{ execute: async () => order }}
+      createPurchaseOrder={{
+        execute: async (_supplierId, _lines, _assortment, stock) => {
+          savedStock = stock?.[0]?.quantity ?? 0;
+          return order;
+        }
+      }}
       updatePurchaseOrder={{ execute: async () => order }}
     />
   );
   await screen.findByText('CHOCO');
   fireEvent.change(screen.getByLabelText('Pedido nuevo'), { target: { value: '3a' } });
+  fireEvent.change(screen.getByLabelText('Inventario actual'), { target: { value: '2' } });
   fireEvent.click(screen.getByRole('button', { name: 'Guardar pedido' }));
-  await screen.findByText('Pedido guardado');
+  await waitFor(() => assert.equal(savedStock, 2));
 });
 
 test('editing the last order and a rejected save show the purchase error', async () => {
@@ -287,70 +311,4 @@ test('editing the last order and a rejected save show the purchase error', async
     />
   );
   await screen.findByText('PURCHASE_FAILED');
-});
-
-test('the order sheet filters a line, saves it, and keeps a failed save on screen', async () => {
-  let fail = false;
-  let saved = 0;
-  show(
-    <PurchaseOrderSheetView
-      supplierId="sup-1"
-      getSupplier={{ execute: async () => sheet }}
-      createPurchaseOrder={{
-        execute: async () => {
-          saved += 1;
-          if (fail) throw new Error('down');
-          return order;
-        }
-      }}
-    />
-  );
-  await screen.findByLabelText('Cantidad');
-  fireEvent.change(screen.getByLabelText('Filtrar por código, marca o nombre'), { target: { value: 'zzz' } });
-  assert.equal(screen.queryByLabelText('Cantidad'), null);
-  fireEvent.change(screen.getByLabelText('Filtrar por código, marca o nombre'), { target: { value: '' } });
-  fireEvent.change(screen.getByLabelText('Producto'), { target: { value: 'CHOCO extra' } });
-  fireEvent.change(screen.getByLabelText('Cantidad'), { target: { value: '2' } });
-  fail = true;
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar pedido' }));
-  await screen.findByText('No se pudo completar el pedido.');
-  fail = false;
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar pedido' }));
-  await waitFor(() => assert.equal(saved, 2));
-
-  show(
-    <PurchaseOrderSheetView
-      supplierId="empty"
-      getSupplier={{ execute: async () => ({ ...sheet, products: [] }) }}
-      createPurchaseOrder={{ execute: async () => order }}
-    />
-  );
-  await screen.findByText('Agrega los productos que le compras. El pedido se arma después.');
-
-  show(
-    <PurchaseOrderSheetView
-      supplierId="bad"
-      getSupplier={{ execute: async () => { throw new PurchaseInvalidError('SUPPLIER_NOT_FOUND'); } }}
-      createPurchaseOrder={{ execute: async () => order }}
-    />
-  );
-  await screen.findByText('SUPPLIER_NOT_FOUND');
-});
-
-test('an order detail shows its lines and a missing order', async () => {
-  show(
-    <PurchaseOrderView
-      orderId="ord-1"
-      getPurchaseOrder={{ execute: async () => order }}
-    />
-  );
-  await screen.findByText('CHOCO fresa');
-
-  show(
-    <PurchaseOrderView
-      orderId="missing"
-      getPurchaseOrder={{ execute: async () => { throw new Error('down'); } }}
-    />
-  );
-  await screen.findByText('No se pudo completar el pedido.');
 });

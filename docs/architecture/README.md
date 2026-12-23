@@ -13,4 +13,4 @@ The seller flows in this folder are the running SPA. Product rules stay in the [
 
 Related: [model](../model/README.md), [flows](../flows/README.md).
 
-`purchasing` is a feature module. Screens and routes are in [flows](../flows/README.md) and [SPEC-006](../specs/SPEC-006.md).
+`purchasing`, `counter-sales`, and `accounting` are feature modules. Screens and routes are in [flows](../flows/README.md).

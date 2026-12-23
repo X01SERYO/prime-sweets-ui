@@ -4,7 +4,7 @@
 
 **Sources:** `src/main.tsx`, `src/app/composition.ts`, `src/app/App.tsx`, `src/shared/config/env.ts`, `src/shared/infrastructure/http/httpClient.ts`.
 
-Sale capture, the Load Sheet, and invoice print are use cases behind this boot path. Their screens are in [flows](../flows/README.md).
+Sale capture, counter sales, expenses, accounting, purchases, the Load Sheet, and invoice print are use cases behind this boot path. Their screens are in [flows](../flows/README.md).
 
 ## Dependencies
 
@@ -26,6 +26,9 @@ classDiagram
     <<interface>>
     +get()
     +post()
+    +put()
+    +patch()
+    +delete()
   }
   class CreateHttpClient {
     +createHttpClient(baseUrl) HttpClient
@@ -58,7 +61,7 @@ sequenceDiagram
   Http-->>Container: client
   Container-->>Main: AppContainer
   Main->>App: render(container)
-  App-->>Seller: Title and base URL
+  App-->>Seller: Login or week home
 ```
 
-No `fetch` runs in this startup sequence. `HttpClient.get` and `HttpClient.post` throw when the response is not OK and otherwise return the JSON body. Login, the current Sales Day, and product search map that body in their infrastructure adapters. The four lists do not call the API.
+No `fetch` runs in this startup sequence. `HttpClient` methods throw when the response is not OK and otherwise return the JSON body. Feature mappers turn that body into domain models. `App` calls use cases from the container. It does not call the API itself.
