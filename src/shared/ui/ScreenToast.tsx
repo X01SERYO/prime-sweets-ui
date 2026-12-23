@@ -18,9 +18,19 @@ export function ScreenToast({
 
   useEffect(() => {
     const node = ref.current;
-    node?.showPopover();
+    if (!node) {
+      return;
+    }
+    try {
+      node.showPopover();
+    } catch {
+      node.removeAttribute('popover');
+    }
+    if (!node.matches(':popover-open')) {
+      node.removeAttribute('popover');
+    }
     return () => {
-      if (node?.matches(':popover-open')) {
+      if (node.matches(':popover-open') && typeof node.hidePopover === 'function') {
         node.hidePopover();
       }
     };

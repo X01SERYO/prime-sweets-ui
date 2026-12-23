@@ -13,7 +13,7 @@ title Prime Sweets UI — Containers (current)
 Person(seller, "Seller", "Browser user")
 
 Container_Boundary(client, "Prime Sweets UI") {
-  Container(spa, "Web application", "Vite 7, React 19, TypeScript 6, React Router", "Seller screens for the day, customers, sales, the load sheet, and invoices")
+  Container(spa, "Web application", "Vite 7, React 19, TypeScript 6, React Router", "Seller screens for Ruta, Punto de venta, accounting, purchases, products, and invoices")
 }
 
 System_Ext(api, "Prime Sweets Core API", "Express process. Default base URL http://localhost:4000")
@@ -41,4 +41,4 @@ The composition root builds the HTTP client and the use cases. The bearer token 
 | Deployable | Static files from `dist/` after `npm run build`. |
 | Runtime data | Session in `sessionStorage`. Language in `localStorage`. No draft sale and no printed flag. |
 | Print | Browser print dialog for selected invoice documents. |
-| Layout | Narrow by default. At `min-width: 64rem` the shell places navigation beside the page. Lists stay one table. |
+| Layout | Side navigation appears at `min-width: 48rem`. Below that, Punto de venta uses section tabs and Ruta uses the week-home shortcuts. Counter accounting shows cards below `64rem` and a table from `64rem`. Expense list shows cards below `64rem` and a table from `64rem`. Purchase sheet shows cards below `64rem` and a table from `64rem`. |

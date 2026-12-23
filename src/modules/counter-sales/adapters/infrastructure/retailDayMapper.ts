@@ -200,7 +200,8 @@ function summary(value: unknown): RetailDaySummary {
     nequiAmount: methodAmount(byMethod, 'NEQUI'),
     byMethod,
     reviewedAt: typeof day.reviewedAt === 'string' ? day.reviewedAt : null,
-    reviewedByName: typeof day.reviewedByName === 'string' ? day.reviewedByName : null
+    reviewedByName: typeof day.reviewedByName === 'string' ? day.reviewedByName : null,
+    editable: day.editable === true
   };
 }
 

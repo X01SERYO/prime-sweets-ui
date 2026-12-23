@@ -15,6 +15,7 @@ export class SellRetailSetUseCase {
     printInvoice: boolean;
     items: { productId: string; quantity: number }[];
     payments: { paymentMethodId: string; amount: number }[];
+    businessDate?: string;
   }): Promise<CounterSaleResult> {
     if (
       input.items.length === 0 ||

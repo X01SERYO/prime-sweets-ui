@@ -88,6 +88,7 @@ export interface RetailDaySummary {
   byMethod: MethodTotal[];
   reviewedAt: string | null;
   reviewedByName: string | null;
+  editable: boolean;
 }
 
 export interface RetailDayPage {

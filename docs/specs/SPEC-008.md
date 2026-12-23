@@ -40,7 +40,7 @@ Do not copy this into `architecture/`, `model/`, or `flows/` until the screens l
 | `POST /retail-days/review` | `POST /business-days/review` |
 | — | `GET /accounting/route?from=&to=`, `GET /accounting/counter?from=&to=` |
 | — | `POST /accounting/closings/:id/cash` |
-| — | `GET /counter-expenses?from=&to=`, `POST /counter-expenses` |
+| — | `GET /counter-expenses?from=&to=`, `POST /counter-expenses`, `PATCH /counter-expenses/:id`, `DELETE /counter-expenses/:id` |
 
 ## 2. Domain models (`counter-sales/domain`)
 
@@ -86,9 +86,9 @@ Quantity helpers move from `retail-sales/domain/quantity.ts` to `counter-sales/d
 | `CounterProductSearchPort` | unchanged behavior | `HttpCounterProductSearch` (renamed from `HttpRetailProductSearch`) |
 | `AccountingPort` (accounting module) | `route(from, to)`, `counter(from, to)` | `HttpAccounting` |
 | `ClosingCashPort` (accounting module) | `record(closingId, cash)` | `HttpClosingCash` |
-| `CounterExpensePort` | `list(from, to)`, `add(expense)` | `HttpCounterExpense` |
+| `CounterExpensePort` | `list(from, to)`, `add(expense)`, `update(id, expense)`, `remove(id)` | `HttpCounterExpense` |
 
-Use cases (one per action), each replacing today's: `RecordCounterSale` (replaces `addRetailItem` loop + `sellRetailSet`), `AddCounterItem` (`addRetailItem` from the day), `SetCounterItemQuantity` (`setRetailItemQuantity`), `RemoveCounterProduct` (`removeRetailItem`), `GetBusinessDay` (`getTodayRetailDay`), `ListBusinessDays` (`listRetailDays`), `ReviewBusinessDays` (`reviewRetailDays`), `SearchCounterProducts` (`searchRetailProducts`), and, new in `accounting`, `GetRouteAccounting`, `GetCounterAccounting`, `RecordClosingCash`, and, new in `counter-sales`, `ListCounterExpenses`, `AddCounterExpense`. Wire them in `src/app/composition.ts`.
+Use cases (one per action), each replacing today's: `RecordCounterSale` (replaces `addRetailItem` loop + `sellRetailSet`), `AddCounterItem` (`addRetailItem` from the day), `SetCounterItemQuantity` (`setRetailItemQuantity`), `RemoveCounterProduct` (`removeRetailItem`), `GetBusinessDay` (`getTodayRetailDay`), `ListBusinessDays` (`listRetailDays`), `ReviewBusinessDays` (`reviewRetailDays`), `SearchCounterProducts` (`searchRetailProducts`), and, new in `accounting`, `GetRouteAccounting`, `GetCounterAccounting`, `RecordClosingCash`, and, new in `counter-sales`, `ListCounterExpenses`, `AddCounterExpense`, `UpdateCounterExpense`, `DeleteCounterExpense`. Wire them in `src/app/composition.ts`.
 
 Error mapping (`counterErrorKey.ts`, renamed from `retailErrorKey.ts`): same messages for the replaced codes (`INVALID_SALE_QUANTITY`, `PRODUCT_WITHOUT_PRICE`, `BUSINESS_DAY_CLOSED`, `BUSINESS_DAY_ALREADY_REVIEWED`, `COUNTER_PRODUCT_NOT_FOUND`, `PAYMENT_METHOD_UNKNOWN`); new keys for `PAYMENTS_DO_NOT_MATCH_TOTAL`, `COUNTER_SALE_REQUIRES_PAYMENT`, `DUPLICATE_PAYMENT_METHOD`, `INVALID_PAYMENT_AMOUNT`. Remove the `RETAIL_*` keys.
 
@@ -137,11 +137,11 @@ No new module, port, or use case: the stock travels with the existing purchase-o
 |---|---|
 | `domain/models/accounting.ts` | `RouteAccounting`, `CounterAccounting`, `AccountingClosing`, `ClosingCash`: same fields as API SPEC-007 §5.4 |
 | `domain/monthRange.ts` | `currentMonthRange(today)` → day 1 through today, with `businessToday()` |
-| `AccountingRangePicker` | Two date inputs, kept in the URL as `from` and `to`. `from > to` shows an error and does not call the API |
+| `AccountingRangePicker` | Two date inputs in the same boxed filter as Egresos, kept in the URL as `from` and `to`. `from > to` shows an error and does not call the API |
 | `RouteAccountingView` + `useRouteAccounting` | Totals and one row per delivery date |
-| `CounterAccountingView` + `useCounterAccounting` | Totals and the list of closings; exposes `reload` |
-| `ClosingRow` + `useClosingCash` | Accordion (`aria-expanded`, collapsed by default). Renders by `cashStatus`: `PENDING` inputs with `suggestedOpening` and `Guardar`; `BLOCKED` disabled inputs and the message; `RECORDED` read-only; `NOT_TRACKED` no cash fields. Saving goes through the existing `ConfirmDialog` |
-| `CounterExpensesView` + `useCounterExpenses` (in `counter-sales`) | Form, `ConfirmDialog`, and list with the shared range picker (`shared/ui/DateRangePicker`, also used by `AccountingRangePicker`) |
+| `CounterAccountingView` + `useCounterAccounting` | Totals with tinted cards, including expenses. Phone lists each closing as a tinted card. A PC lists the closings in a table with an expenses column. Exposes `reload` |
+| `ClosingRow` + `useClosingCash` | A one-day closing has no accordion and shows its date as `DD-MM-YYYY`. A closing of several days has an accordion (`aria-expanded`, collapsed by default). Open, its days are extra rows of the same table, with the same columns: date as `DD-MM-YYYY`, sold, cash, Nequi, expenses, and profit. No nested table. Renders by `cashStatus`: `PENDING` shows `Registrar caja`, which opens `ClosingCashDialog` with `suggestedOpening` and `Guardar`; `BLOCKED` opens the same modal with disabled inputs and the message. On load, if `cashToRecord` is set, the pending cash modal opens even when that closing is outside the range; `RECORDED` shows `Ver caja` and a read-only modal; `NOT_TRACKED` has no cash button. Saving goes through the existing `ConfirmDialog` |
+| `CounterExpensesView` + `useCounterExpenses`, `useAddCounterExpense`, `useUpdateCounterExpense`, `useDeleteCounterExpense` (in `counter-sales`) | `Crear egreso` and the edit icon open `CounterExpenseFormDialog`. The modal form has a date, one of the three invoice names, and an optional supplier. `ConfirmDialog` before save, edit, and delete. The range list is a table: date, invoice name, supplier, amount, `Sí` or `No` for DIAN, `Sí` or `No` for counting in Punto de venta, and icon actions to edit and remove. The date filters sit on the left. On a PC, the start and end labels stay on one row with their fields, and `Crear egreso` is centered in that row on the right. The screen does not show the range total. Shared range picker (`shared/ui/DateRangePicker`, also used by `AccountingRangePicker`) |
 
 After saving, the view reloads the range and keeps open rows open. New error keys: `ACCOUNTING_RANGE_INVALID`, `EXPENSE_RANGE_INVALID`, `CLOSING_NOT_FOUND`, `CLOSING_NOT_TRACKED`, `CLOSING_CASH_ALREADY_RECORDED`, `PREVIOUS_CLOSING_PENDING`, `INVALID_CASH_AMOUNT`, `INVALID_EXPENSE`. Text in Spanish and English in `shared/i18n/accounting.ts`.
 
@@ -211,5 +211,5 @@ Follows API SPEC-007 §9.
 - `lineTotal`: the same cases as the API test. The payment dialog of a Por mayor sale with a decimal quantity asks for the rounded total.
 - Menu: each section shows its own Contabilidad link and marks it as current; no general accounting item remains.
 - Accounting, both pages: default range is day 1 of the month through today; changing a date calls the API with the new range; an inverted range does not call it; API numbers and order are rendered unchanged.
-- Accounting, Punto de venta: rows start collapsed and open to show days and expenses; each `cashStatus` renders as described in §4.2; saving asks first, sends the three values, and reloads; a recorded row has no inputs.
-- Egresos: default date and checks; saving asks first; no edit or delete action; a closed day shows its error; the list total comes from the API.
+- Accounting, Punto de venta: a one-day closing has no accordion; a grouped closing starts collapsed and opens to show its days in the same columns, including expenses, with no nested table; each `cashStatus` renders as described in §4.2; cash inputs stay closed until `Registrar caja` or `Ver caja`; saving asks first, sends the three values, and reloads; a recorded modal has no inputs.
+- Egresos: the create form is closed until `Crear egreso`; the modal uses the default date and checks; saving asks first; the table shows date, invoice name, supplier, amount, and centered `Sí` or `No` under the headers `DIAN` and `Punto de venta`; the edit and remove icons are centered in the actions column; the edit icon opens the modal with that expense and the remove icon asks first; when the expense day is closed, those two icons stay visible and disabled; a closed day shows its error; the list does not show a range total.

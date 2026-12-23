@@ -158,6 +158,8 @@ function installBrowser() {
   HTMLDialogElement.prototype.close = function close() {
     this.open = false;
   };
+  HTMLElement.prototype.showPopover = () => undefined;
+  HTMLElement.prototype.hidePopover = () => undefined;
   window.matchMedia = (query: string) => ({
     matches: false,
     media: query,
@@ -225,7 +227,11 @@ test('the signed-in screens render a sale, the catalog, the load sheet, and an i
   installBrowser();
   installFetch();
   open('/');
-  await waitFor(() => screen.getByText('Entregas'));
+  await waitFor(() => {
+    if (screen.queryAllByText('Entregas').length === 0) {
+      throw new Error('wait');
+    }
+  });
   cleanup();
 
   open('/products');
@@ -336,3 +342,106 @@ test('the signed-in screens render a sale, the catalog, the load sheet, and an i
   }
   fireEvent.click(screen.getByRole('button', { name: 'Salir' }));
 });
+
+test('purchasing and expenses filter suppliers and open the create modal', async () => {
+  installBrowser();
+  const suppliers = [
+    { id: 'sup-1', name: 'CAROLANS', productCount: 1, latestOrderId: 'ord-1' },
+    { id: 'sup-2', name: 'DIANA', productCount: 0, latestOrderId: null }
+  ];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    const method = init?.method ?? 'GET';
+    if (method === 'POST' && url.endsWith('/suppliers')) {
+      const body = JSON.parse(String(init?.body ?? '{}')) as { name?: string };
+      const created = { id: 'sup-3', name: String(body.name ?? '').toLocaleUpperCase('es-CO'), products: [] };
+      suppliers.push({ id: created.id, name: created.name, productCount: 0, latestOrderId: null });
+      return json({ success: true, data: created });
+    }
+    if (url.includes('/suppliers/sup-3')) {
+      return json({ success: true, data: { id: 'sup-3', name: 'NUEVO', products: [] } });
+    }
+    if (url.includes('/suppliers')) {
+      return json({ success: true, data: suppliers });
+    }
+    if (url.includes('/purchase-orders')) {
+      return json({ success: true, data: { items: [], total: 0, page: 1, pageSize: 10 } });
+    }
+    if (url.includes('/counter-expenses')) {
+      return json({
+        success: true,
+        data: {
+          items: [
+            {
+              id: 'e1',
+              date: '2026-12-22',
+              amount: 4000,
+              invoiceName: 'CONSUMIDOR FINAL',
+              supplierId: 'sup-1',
+              supplier: 'CAROLANS',
+              reportedToDian: true,
+              countsInTill: true,
+              editable: true
+            }
+          ],
+          total: 4000
+        }
+      });
+    }
+    return json({ success: true, data: [] });
+  };
+
+  open('/purchasing');
+  await screen.findByText('CAROLANS');
+  fireEvent.click(screen.getByRole('button', { name: 'Nuevo proveedor' }));
+  const purchasingDialog = screen.getByRole('dialog', { name: 'Nuevo proveedor' });
+  fireEvent.change(within(purchasingDialog).getByLabelText('Nombre del proveedor'), { target: { value: 'Nuevo' } });
+  fireEvent.click(within(purchasingDialog).getByRole('button', { name: 'Crear proveedor' }));
+  await screen.findByText('NUEVO');
+  cleanup();
+
+  open('/point-of-sale/expenses?from=2026-12-01&to=2026-12-23');
+  await screen.findByText('CAROLANS');
+  const filter = screen.getByRole('combobox', { name: 'Proveedor' });
+  fireEvent.focus(filter);
+  fireEvent.change(filter, { target: { value: 'd' } });
+  assertList(within(screen.getByRole('listbox')).getAllByRole('option').map(option => option.textContent), ['Todos', 'DIANA']);
+  fireEvent.mouseDown(within(screen.getByRole('listbox')).getByRole('button', { name: 'DIANA' }));
+  fireEvent.click(within(screen.getByRole('listbox')).getByRole('button', { name: 'DIANA' }));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Crear egreso' }));
+  const expenseDialog = screen.getByRole('dialog', { name: 'Crear egreso' });
+  const picker = within(expenseDialog).getByRole('combobox', { name: 'Proveedor' });
+  fireEvent.focus(picker);
+  assertList(
+    within(within(expenseDialog).getByRole('listbox')).getAllByRole('option').map(option => option.textContent),
+    ['CAROLANS', 'DIANA', 'NUEVO']
+  );
+  fireEvent.change(picker, { target: { value: 'c' } });
+  assertList(
+    within(within(expenseDialog).getByRole('listbox')).getAllByRole('option').map(option => option.textContent),
+    ['CAROLANS']
+  );
+  fireEvent.click(within(expenseDialog).getByRole('button', { name: 'Crear proveedor' }));
+  const expenseCreate = screen.getByRole('dialog', { name: 'Nuevo proveedor' });
+  fireEvent.change(within(expenseCreate).getByLabelText('Nombre del proveedor'), { target: { value: 'Otro' } });
+  fireEvent.click(within(expenseCreate).getByRole('button', { name: 'Cerrar' }));
+  await waitFor(() => {
+    if (screen.queryByRole('dialog', { name: 'Nuevo proveedor' })) {
+      throw new Error('wait');
+    }
+  });
+});
+
+function json(body: unknown) {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'content-type': 'application/json' }
+  });
+}
+
+function assertList(actual: Array<string | null>, expected: string[]) {
+  if (actual.join('|') !== expected.join('|')) {
+    throw new Error(`expected ${expected.join(', ')} but got ${actual.join(', ')}`);
+  }
+}

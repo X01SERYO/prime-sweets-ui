@@ -7,7 +7,10 @@ import { RetailSection } from '@/modules/counter-sales/adapters/ui/views/RetailS
 import { RetailHistoryView } from '@/modules/counter-sales/adapters/ui/views/RetailHistoryView';
 import { RetailTodayView } from '@/modules/counter-sales/adapters/ui/views/RetailTodayView';
 import { RetailCounterSaleView } from '@/modules/counter-sales/adapters/ui/views/RetailCounterSaleView';
-import { COUNTER_CLOSE_PATH, COUNTER_ROOT_PATH, counterSalePath, counterTodayPath } from '@/modules/counter-sales/adapters/ui/counterPaths';
+import { COUNTER_ACCOUNTING_PATH, COUNTER_CLOSE_PATH, COUNTER_EXPENSES_PATH, COUNTER_ROOT_PATH, ROUTE_ACCOUNTING_PATH, counterSalePath, counterTodayPath } from '@/modules/counter-sales/adapters/ui/counterPaths';
+import { CounterExpensesView } from '@/modules/counter-sales/adapters/ui/views/CounterExpensesView';
+import { CounterAccountingView } from '@/modules/accounting/adapters/ui/views/CounterAccountingView';
+import { RouteAccountingView } from '@/modules/accounting/adapters/ui/views/RouteAccountingView';
 import type { CounterSaleType } from '@/modules/counter-sales/domain/models/retailDay';
 
 const COUNTER_SALE_TYPES: CounterSaleType[] = ['RETAIL', 'WHOLESALE'];
@@ -37,7 +40,7 @@ import { NavigationHistory, ScreenTitle } from '@/shared/ui/BackButton';
 import { LoadingOverlay } from '@/shared/ui/LoadingOverlay';
 import { ScreenErrorBoundary, ScreenMonitor } from '@/shared/ui/Monitor';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
-import { StatusMessage } from '@/shared/ui/StatusMessage';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 
 interface AppProps {
   container: AppContainer;
@@ -196,7 +199,7 @@ function SaleSearch({ container }: { container: AppContainer }) {
           }
         />
       )}
-      {customerError ? <StatusMessage tone="error">{t(customerError)}</StatusMessage> : null}
+      {customerError ? <ScreenToast tone="error" title={t('toastError')} message={t(customerError)} onDone={() => setCustomerError(null)} /> : null}
       {shownCustomerId ? (
         <DeliveryDayCard
           selectedDate={draft.sale?.deliveryDate ?? null}
@@ -214,7 +217,7 @@ function SaleSearch({ container }: { container: AppContainer }) {
           }}
         />
       ) : null}
-      {deliveryError ? <StatusMessage tone="error">{t(deliveryError)}</StatusMessage> : null}
+      {deliveryError ? <ScreenToast tone="error" title={t('toastError')} message={t(deliveryError)} onDone={() => setDeliveryError(null)} /> : null}
       {pendingMove && draft.sale ? (
         <ConfirmDialog
           title={t('changeDeliveryDay')}
@@ -432,6 +435,7 @@ export function App({ container }: AppProps) {
           <Route path="/day-sales/:salesDayId?" element={<Navigate to="/" replace />} />
           <Route path="/sales" element={<SaleSearch container={container} />} />
           <Route path="/load-sheets" element={<LoadSheetList listLoadSheet={container.listLoadSheet} />} />
+          <Route path={ROUTE_ACCOUNTING_PATH} element={<RouteAccountingView getRoute={container.getRouteAccounting} />} />
           <Route path="/purchasing/orders/:orderId" element={<PurchaseOrderPage container={container} />} />
           <Route path="/purchasing/:supplierId/order" element={<PurchaseSheetPage container={container} />} />
           <Route path="/purchasing/:supplierId" element={<SupplierPage container={container} />} />
@@ -455,8 +459,31 @@ export function App({ container }: AppProps) {
           <Route
             path={COUNTER_CLOSE_PATH}
             element={
-              <RetailSection>
+              <RetailSection page="close">
                 <RetailHistoryView listDays={container.listRetailDays} reviewDays={container.reviewRetailDays} />
+              </RetailSection>
+            }
+          />
+          <Route
+            path={COUNTER_EXPENSES_PATH}
+            element={
+              <RetailSection page="expenses">
+                <CounterExpensesView
+                  listExpenses={container.listCounterExpenses}
+                  addExpense={container.addCounterExpense}
+                  updateExpense={container.updateCounterExpense}
+                  deleteExpense={container.deleteCounterExpense}
+                  listSuppliers={container.listSuppliers}
+                  createSupplier={container.createSupplier}
+                />
+              </RetailSection>
+            }
+          />
+          <Route
+            path={COUNTER_ACCOUNTING_PATH}
+            element={
+              <RetailSection page="accounting">
+                <CounterAccountingView getCounter={container.getCounterAccounting} recordCash={container.recordClosingCash} />
               </RetailSection>
             }
           />

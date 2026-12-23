@@ -9,10 +9,10 @@ export class RemoveRetailItemUseCase {
     this.retailDays = retailDays;
   }
 
-  execute(productId: string, saleType?: CounterSaleType): Promise<CounterChange> {
+  execute(productId: string, saleType?: CounterSaleType, businessDate?: string): Promise<CounterChange> {
     if (!productId.trim()) {
       return Promise.reject(new RetailInvalidError());
     }
-    return this.retailDays.removeItem(productId, saleType);
+    return this.retailDays.removeItem(productId, saleType, businessDate);
   }
 }

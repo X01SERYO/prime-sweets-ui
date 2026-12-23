@@ -4,7 +4,6 @@ import { useCreateCustomer } from '@/modules/customers/adapters/ui/hooks/useCrea
 import type { CreateCustomerUseCase } from '@/modules/customers/application/use-cases/createCustomer.useCase';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { ScreenTitle } from '@/shared/ui/BackButton';
-import { StatusMessage } from '@/shared/ui/StatusMessage';
 import { ScreenToast } from '@/shared/ui/ScreenToast';
 
 const documentTypes = ['CC', 'NIT', 'CE', 'TI', 'PA'] as const;
@@ -67,11 +66,13 @@ export function CustomerList({ createCustomer }: CustomerListProps) {
             <input id="customer-address" value={form.address} onChange={event => form.setAddress(event.target.value)} />
           </>
         ) : null}
-        {form.error && form.error !== 'customerAlreadyExists' && form.error !== 'customerNameExists' ? (
-          <StatusMessage tone="error">{t(form.error)}</StatusMessage>
-        ) : null}
-        {form.error === 'customerAlreadyExists' || form.error === 'customerNameExists' ? (
-          <ScreenToast tone="warning" title={t('toastError')} message={t(form.error)} onDone={() => form.clearError()} />
+        {form.error ? (
+          <ScreenToast
+            tone={form.error === 'customerAlreadyExists' || form.error === 'customerNameExists' ? 'warning' : 'error'}
+            title={t('toastError')}
+            message={t(form.error)}
+            onDone={() => form.clearError()}
+          />
         ) : null}
         <button className="btn" type="submit" disabled={form.saving}>
           {t('customerCreate')}

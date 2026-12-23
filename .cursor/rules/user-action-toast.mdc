@@ -1,0 +1,13 @@
+---
+description: User-action notices must appear as toasts
+alwaysApply: true
+---
+
+# Avisos de acción
+
+Todo aviso que salga a causa de una acción del usuario se muestra con `ScreenToast`.
+
+- Guardar, editar, quitar, confirmar, validar un formulario, buscar, imprimir, anular o cambiar un filtro: éxito, advertencia y error van en toast.
+- La carga inicial, el estado vacío y las ayudas fijas de la pantalla pueden seguir en el contenido.
+- Un diálogo de confirmación pregunta antes de actuar. El resultado de esa acción va en toast, no como mensaje dentro del diálogo.
+- Usa `src/shared/ui/ScreenToast.tsx`. El título es `toastOk` o `toastError`.

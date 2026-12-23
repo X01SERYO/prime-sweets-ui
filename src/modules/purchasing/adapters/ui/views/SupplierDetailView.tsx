@@ -16,6 +16,7 @@ import type { SupplierProduct, SupplierSheet } from '@/modules/purchasing/domain
 import { useLocale } from '@/shared/i18n/useLocale';
 import { formatCurrency } from '@/shared/domain/money';
 import { ScreenTitle } from '@/shared/ui/BackButton';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import './purchaseSheet.css';
 
@@ -52,6 +53,7 @@ export function SupplierDetailView({
   const narrow = useNarrowLayout();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -89,7 +91,7 @@ export function SupplierDetailView({
 
   async function link(productId: string): Promise<boolean> {
     if (!sheet || sheet.products.some(product => product.productId === productId)) return true;
-    setError(null);
+    setActionError(null);
     try {
       const next = await setSupplierProducts.execute(supplierId, [...sheet.products.map(product => product.productId), productId]);
       const known = new Set(sheet.products.map(product => product.productId));
@@ -98,14 +100,14 @@ export function SupplierDetailView({
       setSheet({ ...next, products: [...added, ...kept] });
       return true;
     } catch (caught) {
-      setError(messageOf(caught));
+      setActionError(messageOf(caught));
       return false;
     }
   }
 
   async function unlink(productId: string) {
     if (!sheet) return;
-    setError(null);
+    setActionError(null);
     try {
       const next = await setSupplierProducts.execute(
         supplierId,
@@ -119,7 +121,7 @@ export function SupplierDetailView({
         return nextDrafts;
       });
     } catch (caught) {
-      setError(messageOf(caught));
+      setActionError(messageOf(caught));
     }
   }
 
@@ -177,7 +179,7 @@ export function SupplierDetailView({
     event.preventDefault();
     if (!sheet) return;
     setSaving(true);
-    setError(null);
+    setActionError(null);
     setSaved(false);
     const lines = sheet.products.flatMap(product =>
       (drafts[product.productId] ?? []).flatMap(line => {
@@ -210,7 +212,7 @@ export function SupplierDetailView({
       }
       navigate('/purchasing');
     } catch (caught) {
-      setError(messageOf(caught));
+      setActionError(messageOf(caught));
     } finally {
       setSaving(false);
     }
@@ -219,8 +221,9 @@ export function SupplierDetailView({
   return (
     <section className="stack">
       <ScreenTitle>{sheet?.name ?? t('supplierProducts')}</ScreenTitle>
-      {saved ? <StatusMessage tone="success">{t('orderSaved')}</StatusMessage> : null}
+      {saved ? <ScreenToast tone="success" title={t('toastOk')} message={t('orderSaved')} onDone={() => setSaved(false)} /> : null}
       {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+      {actionError ? <ScreenToast tone="error" title={t('toastError')} message={actionError} onDone={() => setActionError(null)} /> : null}
       <StatusMessage tone="info">{editing ? t('editingLastOrder') : t('newOrderHint')}</StatusMessage>
 
       <ProductSearchView searchProducts={searchProducts} step={null} onSelect={product => setPending({ id: product.id, name: product.name ?? product.code })} />
@@ -603,8 +606,14 @@ function PurchaseCard({
             <span>{t('inventoryPrevious')}: {split ? (previousStock(product, line.detail, editing) ?? '') : (previousStockLabel ?? '')}</span>
           </div>
           <div className="purchase-card-qty">
-            <StockInput label={t('inventoryCurrent')} line={line} onChange={patch => onChange(line.key, patch)} />
-            <QtyInput label={t('purchaseQuantity')} line={line} onChange={patch => onChange(line.key, patch)} />
+            <label>
+              <span>{t('inventoryCurrent')}</span>
+              <StockInput label={t('inventoryCurrent')} line={line} onChange={patch => onChange(line.key, patch)} />
+            </label>
+            <label>
+              <span>{t('purchaseQuantity')}</span>
+              <QtyInput label={t('purchaseQuantity')} line={line} onChange={patch => onChange(line.key, patch)} />
+            </label>
             <b>{formatCurrency(lineCost(unit, lineQuantity(line)))}</b>
             <button className="btn btn-secondary" type="button" onClick={() => onRemove(line.key)}>{t('unlinkProduct')}</button>
           </div>
@@ -686,10 +695,10 @@ function OrderLineDialog({
 }
 
 function useNarrowLayout() {
-  const [narrow, setNarrow] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 40rem)').matches);
+  const [narrow, setNarrow] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 63.99rem)').matches);
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
-    const media = window.matchMedia('(max-width: 40rem)');
+    const media = window.matchMedia('(max-width: 63.99rem)');
     const apply = () => setNarrow(media.matches);
     apply();
     media.addEventListener('change', apply);

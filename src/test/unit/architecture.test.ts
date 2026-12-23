@@ -5,7 +5,7 @@ import { test } from 'vitest';
 import { CatalogInvalidError } from '../../modules/catalog/domain/errors/catalogInvalid.error.ts';
 import { LoginResponseInvalidError } from '../../modules/identity/domain/errors/loginResponseInvalid.error.ts';
 import { DeliveryDateOutOfRangeError } from '../../modules/sales/domain/errors/deliveryDateOutOfRange.error.ts';
-import { formatCurrency } from '../../shared/domain/money.ts';
+import { formatCurrency, formatPesosAmount, formatPesosInput, parsePesosInput } from '../../shared/domain/money.ts';
 
 const RETAIL_SALES_IMPORT = ['@/modules/', 'retail-sales'].join('');
 
@@ -26,6 +26,16 @@ function sourceFiles(dir: string): string[] {
 
 test('formatCurrency formats Colombian pesos without decimals', () => {
   assert.match(formatCurrency(148500), /148\.500/);
+});
+
+test('peso inputs group thousands and keep cents', () => {
+  assert.equal(formatPesosInput('50000'), '$ 50.000');
+  assert.equal(formatPesosInput('$ 218000'), '$ 218.000');
+  assert.equal(formatPesosInput('10,5'), '$ 10,5');
+  assert.equal(formatPesosAmount(3100.5), '$ 3.100,5');
+  assert.equal(parsePesosInput('$ 50.000'), 50000);
+  assert.equal(parsePesosInput('$ 10,50'), 10.5);
+  assert.equal(parsePesosInput(''), null);
 });
 
 test('domain errors keep a stable code', () => {

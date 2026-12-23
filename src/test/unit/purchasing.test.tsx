@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { ReactNode } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { test } from 'vitest';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { HttpPurchasing } from '../../modules/purchasing/adapters/infrastructure/httpPurchasing.ts';
@@ -72,8 +72,20 @@ const order = {
   ]
 };
 
+function installDialog() {
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.open = false;
+  };
+  HTMLElement.prototype.showPopover = () => undefined;
+  HTMLElement.prototype.hidePopover = () => undefined;
+}
+
 function show(element: ReactNode) {
   cleanup();
+  installDialog();
   const router = createMemoryRouter([{ path: '*', element: <LocaleProvider>{element}</LocaleProvider> }], {
     initialEntries: ['/purchasing']
   });
@@ -200,12 +212,14 @@ test('the supplier list creates, renames, and reports a failed load', async () =
   fireEvent.click(rename());
   fireEvent.change(screen.getByDisplayValue('ANDINA SUR'), { target: { value: 'Malo' } });
   fireEvent.click(rename());
-  await screen.findByText('SUPPLIER_NAME_TAKEN');
+  await screen.findByText(/SUPPLIER_NAME_TAKEN/);
 
   fireEvent.click(screen.getByRole('button', { name: 'Nuevo proveedor' }));
-  fireEvent.change(document.getElementById('supplier-name')!, { target: { value: 'Nuevo' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Crear proveedor' }));
-  await waitFor(() => assert.equal((document.getElementById('supplier-name') as HTMLInputElement).value, 'NUEVO'));
+  const createDialog = screen.getByRole('dialog', { name: 'Nuevo proveedor' });
+  fireEvent.change(within(createDialog).getByLabelText('Nombre del proveedor'), { target: { value: 'Nuevo' } });
+  assert.equal((within(createDialog).getByLabelText('Nombre del proveedor') as HTMLInputElement).value, 'NUEVO');
+  fireEvent.click(within(createDialog).getByRole('button', { name: 'Crear proveedor' }));
+  await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Nuevo proveedor' }), null));
 });
 
 test('a new order and the last order save the typed quantity', async () => {

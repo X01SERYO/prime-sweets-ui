@@ -6,7 +6,7 @@ import { isProductSearchTerm } from '@/modules/catalog/domain/productSearchTerm'
 import { formatCurrency } from '@/shared/domain/money';
 import { formatQuantity } from '@/shared/domain/quantity';
 import { useLocale } from '@/shared/i18n/useLocale';
-import { StatusMessage } from '@/shared/ui/StatusMessage';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 
 export function RetailProductPicker({
   searchProducts,
@@ -146,7 +146,7 @@ export function RetailProductPicker({
           <button className="retail-search-go" type="submit" aria-label={t('search')} disabled={!canSearch} />
         </div>
       </form>
-      {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+      {error ? <ScreenToast tone="error" title={t('toastError')} message={error} onDone={() => setError(null)} /> : null}
       {open ? (
         <ul id={listId} className="retail-results" role="listbox">
           {results.length === 0 ? <li>{t('retailNoResults')}</li> : null}

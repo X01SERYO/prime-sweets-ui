@@ -14,6 +14,8 @@ import { RetailTotals } from '@/modules/counter-sales/adapters/ui/views/RetailTo
 import { NewSaleMenu } from '@/modules/counter-sales/adapters/ui/views/NewSaleMenu';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useSearchParams } from 'react-router';
+import { counterDateOfSearch } from '@/modules/counter-sales/adapters/ui/counterPaths';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
@@ -37,7 +39,9 @@ export function RetailTodayView({
   saleType: CounterSaleType;
 }) {
   const { t, locale } = useLocale();
-  const today = useRetailToday(getToday, addItem, setQuantity, removeItem, saleType);
+  const [params] = useSearchParams();
+  const businessDate = counterDateOfSearch(params.toString());
+  const today = useRetailToday(getToday, addItem, setQuantity, removeItem, saleType, businessDate);
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [methods, setMethods] = useState<PaymentMethodModel[]>([]);
@@ -74,6 +78,7 @@ export function RetailTodayView({
       {today.notice ? (
         <StatusMessage tone="info">{t(today.notice)}</StatusMessage>
       ) : null}
+      {today.actionError ? <ScreenToast tone="error" title={t('toastError')} message={t(today.actionError)} onDone={today.dismissActionError} /> : null}
       {toast ? <ScreenToast tone="info" message={toast} onDone={() => setToast(null)} /> : null}
       {day ? (
         <>
@@ -106,6 +111,7 @@ export function RetailTodayView({
                   )
                 : null}
               <RetailProductPicker searchProducts={searchProducts} items={items} onAdd={today.add} saleType={saleType} />
+              {day.status === 'REVIEWED' ? <p className="retail-closed-note">{t('retailLastClosingOpen')}</p> : null}
             </>
           )}
           {items.length === 0 ? (

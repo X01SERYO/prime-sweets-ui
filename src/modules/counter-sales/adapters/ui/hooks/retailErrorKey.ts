@@ -4,6 +4,7 @@ import { RetailInvalidError } from '@/modules/counter-sales/domain/errors/retail
 const codes: Record<string, MessageKey> = {
   BUSINESS_DAY_CLOSED: 'retailClosed',
   BUSINESS_DAY_ALREADY_REVIEWED: 'retailAlreadyReviewed',
+  BUSINESS_DAY_EMPTY: 'retailSaveFailed',
   PRODUCT_WITHOUT_PRICE: 'retailNoPrice',
   PRODUCT_NOT_FOUND: 'retailNotFound',
   COUNTER_PRODUCT_NOT_FOUND: 'retailNotFound',

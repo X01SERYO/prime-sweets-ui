@@ -1,12 +1,14 @@
 import { ChevronDown, Package, Plus, ShoppingBag } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
-import { counterSalePath } from '@/modules/counter-sales/adapters/ui/counterPaths';
+import { Link, useSearchParams } from 'react-router';
+import { counterDateOfSearch, counterSalePath } from '@/modules/counter-sales/adapters/ui/counterPaths';
 import type { CounterSaleType } from '@/modules/counter-sales/domain/models/retailDay';
 import { useLocale } from '@/shared/i18n/useLocale';
 
 export function NewSaleMenu({ current }: { current: CounterSaleType }) {
   const { t } = useLocale();
+  const [params] = useSearchParams();
+  const date = counterDateOfSearch(params.toString());
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -41,11 +43,11 @@ export function NewSaleMenu({ current }: { current: CounterSaleType }) {
       </button>
       {open ? (
         <div className="new-sale-pop" role="menu">
-          <Link role="menuitem" to={counterSalePath('RETAIL')} aria-current={current === 'RETAIL' ? 'true' : undefined}>
+          <Link role="menuitem" to={counterSalePath('RETAIL', date)} aria-current={current === 'RETAIL' ? 'true' : undefined}>
             <ShoppingBag aria-hidden="true" strokeWidth={1.8} />
             {t('counterRetail')}
           </Link>
-          <Link role="menuitem" to={counterSalePath('WHOLESALE')} aria-current={current === 'WHOLESALE' ? 'true' : undefined}>
+          <Link role="menuitem" to={counterSalePath('WHOLESALE', date)} aria-current={current === 'WHOLESALE' ? 'true' : undefined}>
             <Package aria-hidden="true" strokeWidth={1.8} />
             {t('counterWholesale')}
           </Link>

@@ -99,6 +99,9 @@ class MemoryRetail implements RetailDayPort {
   async getToday() {
     return day;
   }
+  async getDay() {
+    return day;
+  }
   async addItem() {
     return day;
   }
@@ -177,6 +180,7 @@ test('today retail screen adds, changes, and removes a product', async () => {
   HTMLElement.prototype.hidePopover = () => undefined;
   const memory = new MemoryRetail();
   render(
+    <MemoryRouter>
     <LocaleProvider>
       <RetailTodayView
         saleType="RETAIL"
@@ -201,6 +205,7 @@ test('today retail screen adds, changes, and removes a product', async () => {
         listPaymentMethods={paymentMethods}
       />
     </LocaleProvider>
+    </MemoryRouter>
   );
   await screen.findByText('SODA');
   const search = screen.getByRole('combobox');
@@ -246,6 +251,7 @@ test('retail screens show a closed day and a failed load', async () => {
   const closedPort = new MemoryRetail();
   closedPort.getToday = async () => closed;
   render(
+    <MemoryRouter>
     <LocaleProvider>
       <RetailTodayView
         saleType="RETAIL"
@@ -257,6 +263,7 @@ test('retail screens show a closed day and a failed load', async () => {
         listPaymentMethods={paymentMethods}
       />
     </LocaleProvider>
+    </MemoryRouter>
   );
   await screen.findByText('Revisado por');
   await screen.findByText('Ana');
@@ -270,6 +277,7 @@ test('retail screens show a closed day and a failed load', async () => {
     throw new RetailInvalidError('BUSINESS_DAY_ALREADY_REVIEWED');
   };
   render(
+    <MemoryRouter>
     <LocaleProvider>
       <RetailTodayView
         saleType="RETAIL"
@@ -281,6 +289,7 @@ test('retail screens show a closed day and a failed load', async () => {
         listPaymentMethods={paymentMethods}
       />
     </LocaleProvider>
+    </MemoryRouter>
   );
   await screen.findByText(/no se pudo cargar la venta de hoy/i);
   cleanup();
@@ -319,6 +328,85 @@ test('retail history selects a day and confirms the review', async () => {
   await screen.findByText(/días revisados/);
   fireEvent.click(screen.getByRole('tab', { name: 'Revisado' }));
   fireEvent.change(screen.getByLabelText('Por página'), { target: { value: '20' } });
+});
+
+test('close history hides a day with nothing sold', async () => {
+  const memory = new MemoryRetail();
+  memory.list = async () => ({
+    items: [
+      {
+        businessDate: '2026-11-19',
+        status: 'UNREVIEWED',
+        totalAmount: 0,
+        totalProfit: 0,
+        cashAmount: 0,
+        nequiAmount: 0,
+        byMethod: [],
+        reviewedAt: null,
+        reviewedByName: null
+      },
+      ...page.items
+    ],
+    total: 2,
+    page: 1,
+    pageSize: 10
+  });
+  render(
+    <MemoryRouter>
+      <LocaleProvider>
+        <RetailHistoryView listDays={new ListRetailDaysUseCase(memory)} reviewDays={new ReviewRetailDaysUseCase(memory)} />
+      </LocaleProvider>
+    </MemoryRouter>
+  );
+  await screen.findByText('sáb, 14 de nov');
+  assert.equal(screen.queryByText(/19 de nov/), null);
+  assert.equal(document.querySelectorAll('.retail-history-list li').length, 1);
+});
+
+test('reviewed history shows the day totals and keeps the reviewer quiet', async () => {
+  const memory = new MemoryRetail();
+  memory.list = async status =>
+    status === 'REVIEWED'
+      ? {
+          items: [
+            {
+              businessDate: '2026-12-12',
+              status: 'REVIEWED',
+              totalAmount: 331400,
+              totalProfit: 51502,
+              cashAmount: 215350,
+              nequiAmount: 116050,
+              byMethod: [
+                { paymentMethodId: 'nequi', code: 'NEQUI', name: 'Nequi', total: 116050 },
+                { paymentMethodId: 'cash', code: 'CASH', name: 'Efectivo', total: 215350 }
+              ],
+              reviewedAt: '2026-12-12T20:59:00.000Z',
+              reviewedByName: 'Ana'
+            }
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 10
+        }
+      : page;
+  render(
+    <MemoryRouter initialEntries={['/point-of-sale/close?status=REVIEWED']}>
+      <LocaleProvider>
+        <RetailHistoryView listDays={new ListRetailDaysUseCase(memory)} reviewDays={new ReviewRetailDaysUseCase(memory)} />
+      </LocaleProvider>
+    </MemoryRouter>
+  );
+  await screen.findByText('$ 331.400');
+  assert.ok(screen.getByText('$ 51.502'));
+  assert.ok(screen.getByText('$ 215.350'));
+  assert.ok(screen.getByText('$ 116.050'));
+  assert.deepEqual(
+    [...document.querySelectorAll('.retail-history-metric small')].map(node => node.textContent),
+    ['Vendido', 'Ganancia', 'Efectivo', 'Nequi']
+  );
+  assert.ok(screen.getByText('Ana'));
+  assert.equal(screen.queryByText('Revisado por'), null);
+  assert.equal(document.querySelector('.retail-review-who')?.textContent, 'Ana');
 });
 
 test('retail review reports a day that was already reviewed', async () => {

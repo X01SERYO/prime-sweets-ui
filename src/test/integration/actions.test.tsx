@@ -246,6 +246,8 @@ test('editing a product, a sale line, and a search runs the screen actions', asy
   HTMLDialogElement.prototype.close = function close() {
     this.open = false;
   };
+  HTMLElement.prototype.showPopover = () => undefined;
+  HTMLElement.prototype.hidePopover = () => undefined;
   window.matchMedia = () => ({
     matches: false,
     media: '',
@@ -326,6 +328,8 @@ test('a narrow sale shows each line as a card', () => {
   HTMLDialogElement.prototype.close = function close() {
     this.open = false;
   };
+  HTMLElement.prototype.showPopover = () => undefined;
+  HTMLElement.prototype.hidePopover = () => undefined;
   window.matchMedia = () => ({
     matches: true,
     media: '',
@@ -371,6 +375,8 @@ test('creating a product reports a duplicate and an invalid brand', async () => 
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.open = true;
   };
+  HTMLElement.prototype.showPopover = () => undefined;
+  HTMLElement.prototype.hidePopover = () => undefined;
   const router = createMemoryRouter(
     [
       {

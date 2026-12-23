@@ -8,7 +8,7 @@ export class GetTodayRetailDayUseCase {
     this.retailDays = retailDays;
   }
 
-  execute(): Promise<RetailDayModel> {
-    return this.retailDays.getToday();
+  execute(date?: string): Promise<RetailDayModel> {
+    return date ? this.retailDays.getDay(date) : this.retailDays.getToday();
   }
 }

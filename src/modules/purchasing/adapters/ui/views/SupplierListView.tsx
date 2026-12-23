@@ -1,5 +1,5 @@
-import { Check, Factory, Pencil, Plus, Search, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react';
+import { Check, Copy, Factory, FilePen, Pencil, Plus, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type {
   CreateSupplierUseCase,
@@ -10,6 +10,7 @@ import type {
 import { PurchaseInvalidError } from '@/modules/purchasing/domain/errors/purchaseInvalid.error';
 import type { PurchaseOrder } from '@/modules/purchasing/domain/models/purchaseOrder';
 import type { SupplierListItem } from '@/modules/purchasing/domain/models/supplier';
+import { CreateSupplierDialog } from '@/modules/purchasing/adapters/ui/views/CreateSupplierDialog';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { formatQuantity } from '@/shared/domain/quantity';
 import { ScreenToast } from '@/shared/ui/ScreenToast';
@@ -27,12 +28,13 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
   const { t } = useLocale();
   const navigate = useNavigate();
   const [items, setItems] = useState<SupplierListItem[]>([]);
-  const [name, setName] = useState('');
   const [creating, setCreating] = useState(false);
+  const [creatingBusy, setCreatingBusy] = useState(false);
   const [query, setQuery] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [textSupplier, setTextSupplier] = useState<SupplierListItem | null>(null);
 
   useEffect(() => {
@@ -47,14 +49,17 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
     });
   }, [items, query]);
 
-  async function onCreate(event: SubmitEvent) {
-    event.preventDefault();
-    setError(null);
+  async function onCreate(name: string) {
+    setActionError(null);
+    setCreatingBusy(true);
     try {
       const created = await createSupplier.execute(name);
+      setCreating(false);
       navigate(`/purchasing/${created.id}`);
     } catch (caught) {
-      setError(messageOf(caught, t('purchaseFailed')));
+      setActionError(messageOf(caught, t('purchaseFailed')));
+    } finally {
+      setCreatingBusy(false);
     }
   }
 
@@ -64,13 +69,13 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
       setEditingId(null);
       return;
     }
-    setError(null);
+    setActionError(null);
     try {
       await renameSupplier.execute(item.id, next);
       setItems(current => current.map(row => (row.id === item.id ? { ...row, name: next } : row)));
       setEditingId(null);
     } catch (caught) {
-      setError(messageOf(caught, t('purchaseFailed')));
+      setActionError(messageOf(caught, t('purchaseFailed')));
     }
   }
 
@@ -87,45 +92,25 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
           </h1>
           <p className="supplier-subtitle">{t('suppliersSubtitle')}</p>
         </div>
-        <button className="btn supplier-new" type="button" onClick={() => setCreating(open => !open)}>
+        <button className="btn supplier-new" type="button" onClick={() => setCreating(true)}>
           <Plus aria-hidden="true" strokeWidth={2.4} />
           {t('newSupplier')}
         </button>
       </header>
       {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+      {actionError && !creating ? <ScreenToast tone="error" title={t('toastError')} message={actionError} onDone={() => setActionError(null)} /> : null}
       {creating ? (
-        <form className="supplier-create-panel" onSubmit={event => void onCreate(event)}>
-          <div className="supplier-create">
-            <label className="supplier-field" htmlFor="supplier-name">
-              {t('supplierName')}
-              <input
-                id="supplier-name"
-                value={name}
-                placeholder={t('supplierNamePlaceholder')}
-                maxLength={70}
-                autoFocus
-                onChange={event => setName(event.target.value.toLocaleUpperCase('es-CO'))}
-                required
-              />
-            </label>
-            <div className="supplier-form-actions">
-              <button
-                className="btn btn-secondary"
-                type="button"
-                onClick={() => {
-                  setCreating(false);
-                  setName('');
-                }}
-              >
-                {t('cancelAction')}
-              </button>
-              <button className="btn" type="submit">
-                <Plus aria-hidden="true" strokeWidth={2.4} />
-                {t('createSupplier')}
-              </button>
-            </div>
-          </div>
-        </form>
+        <CreateSupplierDialog
+          busy={creatingBusy}
+          error={actionError}
+          onClose={() => {
+            if (!creatingBusy) {
+              setCreating(false);
+              setActionError(null);
+            }
+          }}
+          onCreate={onCreate}
+        />
       ) : null}
 
       <div className="supplier-toolbar">
@@ -141,11 +126,6 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
           />
         </label>
         <span className="supplier-count">{countLabel}</span>
-      </div>
-
-      <div className="supplier-section-head">
-        <h2>{t('allSuppliers')}</h2>
-        <small>{t('supplierActionHint')}</small>
       </div>
 
       {items.length === 0 ? <StatusMessage tone="info">{t('noSuppliers')}</StatusMessage> : null}
@@ -192,25 +172,37 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
                       {editing ? <Check aria-hidden="true" strokeWidth={1.8} /> : <Pencil aria-hidden="true" strokeWidth={1.8} />}
                     </button>
                   </span>
-                  <span className="supplier-meta">{t('supplierRegistered')}</span>
+                  {item.latestOrderId ? null : <span className="supplier-meta">{t('supplierNoOrders')}</span>}
                 </span>
               </span>
               <span className="supplier-row-actions">
-                <button className="btn btn-secondary" type="button" onClick={() => setTextSupplier(item)}>
-                  {t('copyOrderText')}
+                <button
+                  className="supplier-icon"
+                  type="button"
+                  aria-label={t('copyOrderText')}
+                  title={t('copyOrderText')}
+                  disabled={!item.latestOrderId}
+                  onClick={() => setTextSupplier(item)}
+                >
+                  <Copy aria-hidden="true" strokeWidth={1.8} />
                 </button>
                 {item.latestOrderId ? (
-                  <Link className="btn btn-secondary" to={`/purchasing/${item.id}?order=${item.latestOrderId}`}>
-                    {t('editLastOrder')}
+                  <Link
+                    className="supplier-icon"
+                    to={`/purchasing/${item.id}?order=${item.latestOrderId}`}
+                    aria-label={t('editLastOrder')}
+                    title={t('editLastOrder')}
+                  >
+                    <FilePen aria-hidden="true" strokeWidth={1.8} />
                   </Link>
                 ) : (
-                  <button className="btn btn-secondary" type="button" disabled>
-                    {t('editLastOrder')}
+                  <button className="supplier-icon" type="button" aria-label={t('editLastOrder')} title={t('editLastOrder')} disabled>
+                    <FilePen aria-hidden="true" strokeWidth={1.8} />
                   </button>
                 )}
-                <Link className="btn" to={`/purchasing/${item.id}`}>
+                <Link className="btn supplier-order" to={`/purchasing/${item.id}`} aria-label={`${t('newPurchaseOrder')} ${item.name}`}>
                   <Plus aria-hidden="true" strokeWidth={2.4} />
-                  {t('newPurchaseOrder')}
+                  {t('purchaseOrderAction')}
                 </Link>
               </span>
             </li>

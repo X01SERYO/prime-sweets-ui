@@ -103,7 +103,7 @@ export function InvoicePreview({ saleId, generateInvoice, printInvoices, shareIn
             </div>
           </StatusMessage>
         ) : null}
-        {printing.error ? <StatusMessage tone="error">{t(printing.error)}</StatusMessage> : null}
+        {printing.error ? <ScreenToast tone="error" title={t('toastError')} message={t(printing.error)} onDone={() => undefined} /> : null}
         {document ? (
           <article className="invoice-sheet">
             {document.logo ? <img className="invoice-logo" alt="" src={document.logo} /> : null}

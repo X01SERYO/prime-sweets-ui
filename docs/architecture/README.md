@@ -11,6 +11,6 @@ The seller flows in this folder are the running SPA. Product rules stay in the [
 | 3 — Component | Which modules sit inside the SPA? | [03-component.md](./03-component.md) |
 | 4 — Code | How does startup actually run? | [04-code.md](./04-code.md) |
 
-Related: [model](../model/README.md), [flows](../flows/README.md). The approved PDR-008 target (split payments, reference stock, accounting) is in [03-component.md](./03-component.md) under "Approved target" and is not in the client yet.
+Related: [model](../model/README.md), [flows](../flows/README.md).
 
-`purchasing` is a feature module. Screens and routes are in [flows](../flows/README.md) and [SPEC-006](../specs/SPEC-006.md).
+`purchasing`, `counter-sales`, and `accounting` are feature modules. Screens and routes are in [flows](../flows/README.md).

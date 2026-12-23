@@ -11,7 +11,7 @@ import { alegraSyncText } from '@/modules/catalog/adapters/ui/alegraSyncText';
 import { formatCurrency } from '@/shared/domain/money';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { ScreenTitle } from '@/shared/ui/BackButton';
-import { StatusMessage } from '@/shared/ui/StatusMessage';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { HttpRequestError } from '@/shared/infrastructure/http/httpClient';
 import './productAdmin.css';
 
@@ -126,7 +126,7 @@ export function ProductCreate({ createCatalogProduct, listBrands, createBrand, o
   return (
     <section className="stack product-editor">
       {onCancel ? <h2>{t('createProduct')}</h2> : <ScreenTitle>{t('createProduct')}</ScreenTitle>}
-      {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+      {error ? <ScreenToast tone="error" title={t('toastError')} message={error} onDone={() => setError(null)} /> : null}
       <div className="product-editor-grid">
         <Field label={t('brand')} wide>
           <span className="product-brand-row">

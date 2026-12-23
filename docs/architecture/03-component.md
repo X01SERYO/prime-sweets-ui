@@ -2,7 +2,7 @@
 
 **Sources:** `src/app/`, `src/shared/`, `src/modules/`.
 
-The SPA has a composition root, a shared HTTP client, and one hexagonal module per seller area: identity, catalog, customers, sales, and fulfillment output. There is no sales-day module. `/sales-day` and `/day-sales` redirect to `/`.
+The SPA has a composition root, a shared HTTP client, and one hexagonal module per seller area: identity, catalog, customers, sales, counter-sales, accounting, fulfillment output, and purchasing. There is no sales-day module and no retail-sales module. `/sales-day` and `/day-sales` redirect to `/`. `/retail-sales*` redirects to `/point-of-sale`.
 
 ## Diagram
 
@@ -13,7 +13,7 @@ title Prime Sweets UI — Components (current)
 Container_Boundary(spa, "Prime Sweets UI") {
   Component(boot, "Browser entry", "main.tsx", "Finds #root and renders App inside StrictMode")
   Component(composition, "Composition root", "createAppContainer", "Reads env and builds the HTTP client")
-  Component(shell, "App shell", "App.tsx, styles.css, shared/i18n", "Top bar, ES/EN, and the signed-in routes")
+  Component(shell, "App shell", "App.tsx, AppShell.tsx, styles.css, shared/i18n", "Top bar, ES/EN, and the signed-in routes")
   Component(env, "Environment", "shared/config/env.ts", "VITE_API_BASE_URL")
   Component(http, "HTTP client", "createHttpClient", "JSON with the bearer token")
 }
@@ -35,27 +35,24 @@ src/
   main.tsx
   app/
     App.tsx
+    AppShell.tsx
     composition.ts
     styles.css
   shared/
     config/env.ts
+    domain/fraction.ts
     infrastructure/http/httpClient.ts
   modules/
     identity/                  login and session
     catalog/                   product search, product admin, product create
     customers/                 customer create and sale customer search
     sales/                     week home, sale lines, delivery-day list
+    counter-sales/             Detal, Por mayor, close, and expenses
+    accounting/                Ruta and Punto de venta accounting
     fulfillment-output/        load sheet and invoice preview
     purchasing/                suppliers and purchase orders
 ```
 
-Routes: `/login`, `/`, `/products`, `/products/new`, `/customers`, `/sales`, `/delivery-sales`, `/load-sheets`, `/invoices/:saleId`, `/purchasing`, `/purchasing/:supplierId`. `/` is the week home. `/purchasing/:supplierId?order=` edits the latest order.
+Routes: `/login`, `/`, `/products`, `/customers`, `/sales`, `/delivery-sales`, `/load-sheets`, `/route/accounting`, `/purchasing`, `/purchasing/:supplierId`, `/purchasing/:supplierId?order=`, `/purchasing/orders/:orderId`, `/point-of-sale/retail`, `/point-of-sale/retail/sale`, `/point-of-sale/wholesale`, `/point-of-sale/wholesale/sale`, `/point-of-sale/expenses`, `/point-of-sale/close`, `/point-of-sale/accounting`. `/` is the week home. `/products/new` redirects to `/products`.
 
-## Approved target (not in the client yet)
-
-Approved 2026-12-10 in [ADR-007](../adrs/ADR-007.md) and [SPEC-008](../specs/SPEC-008.md), branch `feat/split-payments-sales`.
-
-- `counter-sales` replaces `retail-sales`. Its day view, new-sale view, and close view keep today's behavior. The payment dialog adds **Dividir pago**, and deleting a line shows a toast with the amount removed per method.
-- `purchasing` gains the stock columns on the supplier screen: **Inventario anterior** (read-only) and **Inventario actual** (input), per variant, with the sum on the product row.
-- `accounting` is a new module with two pages, `/route/accounting` and `/point-of-sale/accounting`, each linked from its own sale style's menu, added last (content confirmed 2026-12-21, PDR-008 §6). The disabled menu item is removed then.
-- Quantities that accept decimals also accept fractions, and the line value is previewed with the API's rounding (PDR-008 §6.4).
+The Ruta menu includes Contabilidad. The Punto de venta menu includes Detal, Por mayor, Egresos, Cerrar cuentas, and Contabilidad. On the side navigation, the chevron of those two sections only expands or collapses the submenu. A click on the rest of the section button always expands the submenu and opens the default page: `/` for Ruta and `/point-of-sale/retail` for Punto de venta. Below `48rem`, `RetailSection` tabs cover those Punto de venta pages, and the week home has a Contabilidad shortcut.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { counterTodayPath } from '@/modules/counter-sales/adapters/ui/counterPaths';
 import type { ListRetailDaysUseCase } from '@/modules/counter-sales/application/use-cases/listRetailDays.useCase';
 import type { ReviewRetailDaysUseCase } from '@/modules/counter-sales/application/use-cases/reviewRetailDays.useCase';
 import { RetailInvalidError } from '@/modules/counter-sales/domain/errors/retailInvalid.error';
@@ -37,6 +38,7 @@ export function RetailHistoryView({
   const [pageData, setPageData] = useState<RetailDayPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -81,21 +83,12 @@ export function RetailHistoryView({
     };
   }, [listDays, page, pageSize, status, t]);
 
-  const items = pageData?.items ?? [];
+  const items = (pageData?.items ?? []).filter(item => item.totalAmount > 0);
   const chosen = items.filter(item => selected.includes(item.businessDate));
   const sold = chosen.reduce((sum, item) => sum + item.totalAmount, 0);
   const profit = chosen.reduce((sum, item) => sum + item.totalProfit, 0);
-  const selectionMethods = chosen.reduce<RetailDayPage['items'][number]['byMethod']>((methods, item) => {
-    for (const method of item.byMethod) {
-      const current = methods.find(entry => entry.paymentMethodId === method.paymentMethodId);
-      if (current) {
-        current.total += method.total;
-      } else {
-        methods.push({ ...method });
-      }
-    }
-    return methods;
-  }, []);
+  const cash = chosen.reduce((sum, item) => sum + item.cashAmount, 0);
+  const nequi = chosen.reduce((sum, item) => sum + item.nequiAmount, 0);
   const allSelected = items.length > 0 && items.every(item => selected.includes(item.businessDate));
   const someSelected = items.some(item => selected.includes(item.businessDate));
   const pendingTotal = status === 'UNREVIEWED' ? (pageData?.total ?? 0) : otherTotal;
@@ -109,7 +102,7 @@ export function RetailHistoryView({
 
   async function closeTill() {
     setBusy(true);
-    setError(null);
+    setReviewError(null);
     try {
       await reviewDays.execute(selected);
       const count = selected.length;
@@ -121,7 +114,7 @@ export function RetailHistoryView({
       setPageData(await listDays.execute(status, nextPage, pageSize));
     } catch (caught) {
       setConfirming(false);
-      setError(caught instanceof RetailInvalidError && caught.code === 'BUSINESS_DAY_ALREADY_REVIEWED' ? t('retailAlreadyReviewed') : t('retailSaveFailed'));
+      setReviewError(caught instanceof RetailInvalidError && caught.code === 'BUSINESS_DAY_ALREADY_REVIEWED' ? t('retailAlreadyReviewed') : t('retailSaveFailed'));
       setPageData(await listDays.execute(status, page, pageSize).catch(() => pageData));
     } finally {
       setBusy(false);
@@ -132,7 +125,8 @@ export function RetailHistoryView({
 
   return (
     <div className="retail-history">
-      {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+      {error ? <ScreenToast tone="error" title={t('toastError')} message={error} onDone={() => undefined} /> : null}
+      {reviewError ? <ScreenToast tone="error" title={t('toastError')} message={reviewError} onDone={() => setReviewError(null)} /> : null}
       <div className="retail-past">
         <div className="retail-status-switch" role="tablist" aria-label={t('retailHistory')}>
           <button type="button" role="tab" aria-selected={status === 'UNREVIEWED'} className={status === 'UNREVIEWED' ? 'is-active' : undefined} onClick={() => writeParams({ status: 'UNREVIEWED', page: 1 })}>
@@ -144,7 +138,7 @@ export function RetailHistoryView({
             <span aria-hidden="true">{reviewedTotal}</span>
           </button>
         </div>
-        {loading ? <StatusMessage tone="info">{t('retailLoading')}</StatusMessage> : null}
+        {loading ? <StatusMessage tone="info">{t('retailHistoryLoading')}</StatusMessage> : null}
         {status === 'UNREVIEWED' && !loading && !error ? (
           <div className="retail-bulkbar">
             <label className="retail-select-page">
@@ -177,46 +171,37 @@ export function RetailHistoryView({
                     {ago === 0 ? `${t('retailDate')} · ` : ''}
                     {formatHeading(item.businessDate, locale)}
                   </strong>
-                  <small className="retail-when-profit-label">{t('retailProfitShort')}</small>
                   <small>{when}</small>
-                  <strong className="retail-when-profit">{formatCurrency(item.totalProfit)}</strong>
-                </span>
-                {status === 'REVIEWED' ? (
-                  <span className="retail-review-block">
-                    {item.reviewedByName ? (
-                      <span className="retail-review-meta">
-                        <small>{t('retailReviewedBy')}</small>
-                        <strong>{item.reviewedByName}</strong>
-                      </span>
-                    ) : null}
-                    {item.reviewedAt ? (
-                      <span className="retail-review-meta">
-                        <small>{t('retailReviewedAt')}</small>
-                        <strong>{new Date(item.reviewedAt).toLocaleString(locale === 'en' ? 'en' : 'es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</strong>
-                      </span>
-                    ) : null}
-                  </span>
-                ) : null}
-                <span className="retail-history-figures">
-                  <span className="retail-history-metric is-profit">
-                    <small>{t('retailProfitShort')}</small>
-                    <strong>{formatCurrency(item.totalProfit)}</strong>
-                  </span>
-                  <span className="retail-history-metric is-sold">
-                    <small>{t('retailSoldShort')}</small>
-                    <strong>{formatCurrency(item.totalAmount)}</strong>
-                  </span>
-                  {item.byMethod.length > 0 ? <span className="retail-split-op" aria-hidden="true">=</span> : null}
-                  {item.byMethod.map((method, index) => (
-                    <span key={method.paymentMethodId} className="retail-method-chunk">
-                      {index > 0 ? <span className="retail-split-op" aria-hidden="true">+</span> : null}
-                      <span className={method.code === 'NEQUI' ? 'retail-history-metric is-nequi' : 'retail-history-metric is-cash'}>
-                        <small>{method.name}</small>
-                        <strong>{formatCurrency(method.total)}</strong>
-                      </span>
+                  {status === 'REVIEWED' ? (
+                    <span className="retail-review-block">
+                      {item.reviewedAt ? (
+                        <small className="retail-review-when">
+                          {new Date(item.reviewedAt).toLocaleString(locale === 'en' ? 'en' : 'es-CO', {
+                            day: '2-digit',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
+                        </small>
+                      ) : null}
+                      {item.reviewedByName ? (
+                        <small className="retail-review-who" title={`${t('retailReviewedBy')} ${item.reviewedByName}`}>
+                          {item.reviewedByName}
+                        </small>
+                      ) : null}
                     </span>
-                  ))}
+                  ) : null}
                 </span>
+                <DayFigures
+                  sold={item.totalAmount}
+                  profit={item.totalProfit}
+                  cash={item.cashAmount}
+                  nequi={item.nequiAmount}
+                  soldLabel={t('retailSoldShort')}
+                  profitLabel={t('retailProfitShort')}
+                  cashLabel={t('retailCash')}
+                  nequiLabel={t('retailNequi')}
+                />
               </>
             );
             return (
@@ -230,6 +215,11 @@ export function RetailHistoryView({
                     />
                     {body}
                   </label>
+                ) : item.editable ? (
+                  <Link className="retail-history-row is-reviewed" to={counterTodayPath('RETAIL', item.businessDate)}>
+                    {body}
+                    <span className="retail-history-edit">{t('retailEditClosing')}</span>
+                  </Link>
                 ) : (
                   <div className="retail-history-row is-reviewed">{body}</div>
                 )}
@@ -250,26 +240,16 @@ export function RetailHistoryView({
       {status === 'UNREVIEWED' && chosen.length > 0 ? (
         <div className="retail-history-bar">
           <span className="retail-history-info">{selectionLabel}</span>
-          <span className="retail-history-figures">
-            <span className="retail-history-metric is-profit">
-              <small>{t('retailTotalProfit')}</small>
-              <strong>{formatCurrency(profit)}</strong>
-            </span>
-            <span className="retail-history-metric is-sold">
-              <small>{t('retailTotalSold')}</small>
-              <strong>{formatCurrency(sold)}</strong>
-            </span>
-            {selectionMethods.length > 0 ? <span className="retail-split-op" aria-hidden="true">=</span> : null}
-            {selectionMethods.map((method, index) => (
-              <span key={method.paymentMethodId} className="retail-method-chunk">
-                {index > 0 ? <span className="retail-split-op" aria-hidden="true">+</span> : null}
-                <span className={method.code === 'NEQUI' ? 'retail-history-metric is-nequi' : 'retail-history-metric is-cash'}>
-                  <small>{method.name}</small>
-                  <strong>{formatCurrency(method.total)}</strong>
-                </span>
-              </span>
-            ))}
-          </span>
+          <DayFigures
+            sold={sold}
+            profit={profit}
+            cash={cash}
+            nequi={nequi}
+            soldLabel={t('retailTotalSold')}
+            profitLabel={t('retailTotalProfit')}
+            cashLabel={t('retailCash')}
+            nequiLabel={t('retailNequi')}
+          />
           <button className="btn" type="button" onClick={() => setConfirming(true)}>
             {t('retailConfirm')} ({chosen.length})
           </button>
@@ -287,19 +267,68 @@ export function RetailHistoryView({
           onCancel={() => setConfirming(false)}
         >
           <dl className="review-confirm">
+            <div className="is-sold">
+              <dt>{t('retailTotalSold')}</dt>
+              <dd>{formatCurrency(sold)}</dd>
+            </div>
             <div className="is-profit">
               <dt>{t('retailTotalProfit')}</dt>
               <dd>{formatCurrency(profit)}</dd>
             </div>
-            <div className="is-sold">
-              <dt>{t('retailTotalSold')}</dt>
-              <dd>{formatCurrency(sold)}</dd>
+            <div className="is-cash">
+              <dt>{t('retailCash')}</dt>
+              <dd>{formatCurrency(cash)}</dd>
+            </div>
+            <div className="is-nequi">
+              <dt>{t('retailNequi')}</dt>
+              <dd>{formatCurrency(nequi)}</dd>
             </div>
           </dl>
         </ConfirmDialog>
       ) : null}
       {toast ? <ScreenToast tone="success" title={t('toastOk')} message={toast} onDone={() => setToast(null)} /> : null}
     </div>
+  );
+}
+
+function DayFigures({
+  sold,
+  profit,
+  cash,
+  nequi,
+  soldLabel,
+  profitLabel,
+  cashLabel,
+  nequiLabel
+}: {
+  sold: number;
+  profit: number;
+  cash: number;
+  nequi: number;
+  soldLabel: string;
+  profitLabel: string;
+  cashLabel: string;
+  nequiLabel: string;
+}) {
+  return (
+    <span className="retail-history-figures">
+      <span className="retail-history-metric is-sold">
+        <small>{soldLabel}</small>
+        <strong>{formatCurrency(sold)}</strong>
+      </span>
+      <span className="retail-history-metric is-profit">
+        <small>{profitLabel}</small>
+        <strong>{formatCurrency(profit)}</strong>
+      </span>
+      <span className="retail-history-metric is-cash">
+        <small>{cashLabel}</small>
+        <strong>{formatCurrency(cash)}</strong>
+      </span>
+      <span className="retail-history-metric is-nequi">
+        <small>{nequiLabel}</small>
+        <strong>{formatCurrency(nequi)}</strong>
+      </span>
+    </span>
   );
 }
 

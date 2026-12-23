@@ -10,10 +10,10 @@ export class SetRetailItemQuantityUseCase {
     this.retailDays = retailDays;
   }
 
-  execute(productId: string, quantity: number, saleType?: CounterSaleType): Promise<CounterChange> {
+  execute(productId: string, quantity: number, saleType?: CounterSaleType, businessDate?: string): Promise<CounterChange> {
     if (!productId.trim() || !isCounterQuantity(quantity, saleType)) {
       return Promise.reject(new RetailInvalidError());
     }
-    return this.retailDays.setQuantity(productId, quantity, saleType);
+    return this.retailDays.setQuantity(productId, quantity, saleType, businessDate);
   }
 }

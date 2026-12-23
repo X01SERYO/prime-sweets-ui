@@ -58,13 +58,22 @@ export class HttpRetailDay implements RetailDayPort {
     }
   }
 
-  async addItem(productId: string, quantity: number, saleType?: CounterSaleType): Promise<RetailDayModel> {
+  async getDay(date: string): Promise<RetailDayModel> {
+    try {
+      return readDay(await this.http.get<Envelope>(`/business-days/${encodeURIComponent(date)}`));
+    } catch (error) {
+      rethrow(error);
+    }
+  }
+
+  async addItem(productId: string, quantity: number, saleType?: CounterSaleType, businessDate?: string): Promise<RetailDayModel> {
     try {
       return readDay(
         await this.http.post<Envelope>('/counter-sales/items', {
           priceList: priceListOf(saleType),
           productId,
-          quantity
+          quantity,
+          ...(businessDate ? { businessDate } : {})
         })
       );
     } catch (error) {
@@ -72,12 +81,13 @@ export class HttpRetailDay implements RetailDayPort {
     }
   }
 
-  async setQuantity(productId: string, quantity: number, saleType?: CounterSaleType): Promise<CounterChange> {
+  async setQuantity(productId: string, quantity: number, saleType?: CounterSaleType, businessDate?: string): Promise<CounterChange> {
     try {
       return readChange(
         await this.http.patch<Envelope>(`/counter-sales/items/${encodeURIComponent(productId)}`, {
           priceList: priceListOf(saleType),
-          quantity
+          quantity,
+          ...(businessDate ? { businessDate } : {})
         })
       );
     } catch (error) {
@@ -90,6 +100,7 @@ export class HttpRetailDay implements RetailDayPort {
     printInvoice: boolean;
     items: { productId: string; quantity: number }[];
     payments: { paymentMethodId: string; amount: number }[];
+    businessDate?: string;
   }): Promise<CounterSaleResult> {
     try {
       const body = await this.http.post<Envelope>('/counter-sales', input);
@@ -113,10 +124,11 @@ export class HttpRetailDay implements RetailDayPort {
     }
   }
 
-  async removeItem(productId: string, saleType?: CounterSaleType): Promise<CounterChange> {
+  async removeItem(productId: string, saleType?: CounterSaleType, businessDate?: string): Promise<CounterChange> {
     try {
-      const query = `?priceList=${priceListOf(saleType)}`;
-      return readChange(await this.http.delete<Envelope>(`/counter-sales/items/${encodeURIComponent(productId)}${query}`));
+      const query = new URLSearchParams({ priceList: priceListOf(saleType) });
+      if (businessDate) query.set('businessDate', businessDate);
+      return readChange(await this.http.delete<Envelope>(`/counter-sales/items/${encodeURIComponent(productId)}?${query}`));
     } catch (error) {
       rethrow(error);
     }

@@ -2,7 +2,7 @@
 
 **Sources:** `src/`, `package.json`, `.env.example`.
 
-The UI is the seller SPA. Routes cover login, the week home, customers, a sale, Entregas for a delivery date, the load sheet, and invoice preview at `/invoices/:saleId`. Signed-out visitors go to `/login`. Printing uses the browser print dialog and is hidden on a phone.
+The UI is the seller SPA. Routes cover login, the week home, customers, a Ruta sale, Entregas, the load sheet, Punto de venta, expenses, accounting, Compras, and product administration. Signed-out visitors go to `/login`. Printing uses the browser print dialog.
 
 ## Diagram
 
@@ -11,8 +11,8 @@ C4Context
 title Prime Sweets UI — System Context (current)
 
 Person(seller, "Seller", "Opens the web application in a browser")
-System(ui, "Prime Sweets UI", "Vite/React SPA for the seller day, sales, load sheet, and invoices")
-System_Ext(api, "Prime Sweets Core API", "Identity, catalog, customers, sales, Load Sheet, and invoice documents")
+System(ui, "Prime Sweets UI", "Vite/React SPA for Ruta, Punto de venta, accounting, purchases, and invoices")
+System_Ext(api, "Prime Sweets Core API", "Identity, catalog, customers, sales, counter sales, expenses, accounting, purchases, Load Sheet, and invoices")
 
 Rel(seller, ui, "Signs in and works the day")
 Rel(ui, api, "Bearer JSON", "HTTP")
@@ -22,7 +22,7 @@ Rel(ui, api, "Bearer JSON", "HTTP")
 
 | Person | Relationship in code |
 |---|---|
-| Seller | Signs in, works the delivery week, and prints invoices from the browser. |
+| Seller | Signs in, works Ruta and Punto de venta, records expenses and closing cash, places purchase orders, and prints invoices from the browser. |
 
 ## External systems
 

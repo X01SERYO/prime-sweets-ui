@@ -13,11 +13,13 @@ export function useRetailToday(
   addItem: AddRetailItemUseCase,
   setQuantity: SetRetailItemQuantityUseCase,
   removeItem: RemoveRetailItemUseCase,
-  saleType: CounterSaleType
+  saleType: CounterSaleType,
+  businessDate?: string | null
 ) {
   const [day, setDay] = useState<RetailDayModel | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<MessageKey | null>(null);
+  const [actionError, setActionError] = useState<MessageKey | null>(null);
   const [notice, setNotice] = useState<MessageKey | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -36,13 +38,13 @@ export function useRetailToday(
     setLoading(true);
     setError(null);
     try {
-      apply(await getToday.execute());
+      apply(await getToday.execute(businessDate ?? undefined));
     } catch {
       setError('retailLoadFailed');
     } finally {
       setLoading(false);
     }
-  }, [apply, getToday]);
+  }, [apply, businessDate, getToday]);
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -62,7 +64,7 @@ export function useRetailToday(
 
   async function change(productId: string, action: () => Promise<RetailDayModel | { day: RetailDayModel; removed: RemovedPayment }>) {
     setPendingId(productId);
-    setError(null);
+    setActionError(null);
     try {
       const result = await action();
       const next = 'day' in result ? result.day : result;
@@ -72,10 +74,10 @@ export function useRetailToday(
       return 'removed' in result ? result.removed : null;
     } catch (caught) {
       if (caught instanceof RetailInvalidError && caught.code === 'BUSINESS_DAY_CLOSED') {
-        setError('retailClosed');
+        setActionError('retailClosed');
         await load();
       } else {
-        setError(retailErrorKey(caught));
+        setActionError(retailErrorKey(caught));
       }
       return false;
     } finally {
@@ -87,6 +89,8 @@ export function useRetailToday(
     day,
     loading,
     error,
+    actionError,
+    dismissActionError: () => setActionError(null),
     notice,
     dismissNotice: () => setNotice(null),
     pendingId,
@@ -94,9 +98,10 @@ export function useRetailToday(
     recentIds,
     reload: load,
     add: (productId: string, quantity: number) =>
-      change(productId, () => addItem.execute(productId, quantity, saleType)).then(result => result !== false),
-    setQuantity: (productId: string, quantity: number) => change(productId, () => setQuantity.execute(productId, quantity, saleType)),
-    remove: (productId: string) => change(productId, () => removeItem.execute(productId, saleType)),
+      change(productId, () => addItem.execute(productId, quantity, saleType, businessDate ?? undefined)).then(result => result !== false),
+    setQuantity: (productId: string, quantity: number) =>
+      change(productId, () => setQuantity.execute(productId, quantity, saleType, businessDate ?? undefined)),
+    remove: (productId: string) => change(productId, () => removeItem.execute(productId, saleType, businessDate ?? undefined)),
     replace: apply
   };
 }

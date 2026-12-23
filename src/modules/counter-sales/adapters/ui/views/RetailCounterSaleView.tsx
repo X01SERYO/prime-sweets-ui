@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import type { ListPaymentMethodsUseCase } from '@/modules/sales/application/use-cases/listPaymentMethods.useCase';
 import type { SearchRetailProductsUseCase } from '@/modules/counter-sales/application/use-cases/searchRetailProducts.useCase';
 import type { SellRetailSetUseCase } from '@/modules/counter-sales/application/use-cases/sellRetailSet.useCase';
@@ -9,7 +9,7 @@ import { RetailPayDialog, RetailPrintDialog } from '@/modules/counter-sales/adap
 import { CounterTitleIcon } from '@/modules/counter-sales/adapters/ui/views/CounterTitleIcon';
 import { RetailProductPicker } from '@/modules/counter-sales/adapters/ui/views/RetailProductPicker';
 import { counterPrice, type CounterSaleResult, type CounterSaleType, type RetailProductOption } from '@/modules/counter-sales/domain/models/retailDay';
-import { counterTodayPath } from '@/modules/counter-sales/adapters/ui/counterPaths';
+import { counterDateOfSearch, counterTodayPath } from '@/modules/counter-sales/adapters/ui/counterPaths';
 import { isCounterQuantity, parseCounterQuantity, sanitizeCounterQuantityInput } from '@/modules/counter-sales/domain/quantity';
 import { retailErrorKey } from '@/modules/counter-sales/adapters/ui/hooks/retailErrorKey';
 import { replaceFractionInput } from '@/shared/domain/fraction';
@@ -19,7 +19,7 @@ import { formatQuantity } from '@/shared/domain/quantity';
 import type { MessageKey } from '@/shared/i18n/messages';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { ScreenTitle } from '@/shared/ui/BackButton';
-import { StatusMessage } from '@/shared/ui/StatusMessage';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import './retail.css';
 
 type Line = { product: RetailProductOption; quantity: number };
@@ -38,6 +38,8 @@ export function RetailCounterSaleView({
 }) {
   const { t } = useLocale();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const businessDate = counterDateOfSearch(params.toString());
   const [lines, setLines] = useState<Line[]>([]);
   const [paying, setPaying] = useState(false);
   const [printing, setPrinting] = useState(false);
@@ -54,12 +56,13 @@ export function RetailCounterSaleView({
         priceList: saleType,
         printInvoice,
         items: lines.map(line => ({ productId: line.product.id, quantity: line.quantity })),
-        payments: chosen.map(payment => ({ paymentMethodId: payment.paymentMethodId, amount: payment.amount }))
+        payments: chosen.map(payment => ({ paymentMethodId: payment.paymentMethodId, amount: payment.amount })),
+        ...(businessDate ? { businessDate } : {})
       });
       if (printInvoice && sold.invoice) {
         printRetailInvoice(sold, chosen, saleType === 'WHOLESALE' ? 'Factura por mayor' : undefined);
       }
-      navigate(counterTodayPath(saleType));
+      navigate(counterTodayPath(saleType, businessDate));
     } catch (caught: unknown) {
       setError(retailErrorKey(caught));
       setBusy(false);
@@ -126,7 +129,7 @@ export function RetailCounterSaleView({
         </div>
       )}
       <div className="sale-dock">
-        {error ? <StatusMessage tone="error">{t(error)}</StatusMessage> : null}
+        {error ? <ScreenToast tone="error" title={t('toastError')} message={t(error)} onDone={() => setError(null)} /> : null}
         <div className="sale-close">
           <div className="sale-totals">
             <p className="sale-total">

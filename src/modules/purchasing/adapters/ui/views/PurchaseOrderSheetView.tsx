@@ -8,6 +8,7 @@ import { useLocale } from '@/shared/i18n/useLocale';
 import { formatCurrency } from '@/shared/domain/money';
 import { formatQuantity } from '@/shared/domain/quantity';
 import { ScreenTitle } from '@/shared/ui/BackButton';
+import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
 import './purchaseSheet.css';
 
@@ -29,6 +30,7 @@ export function PurchaseOrderSheetView({ supplierId, getSupplier, createPurchase
   const [drafts, setDrafts] = useState<Record<string, DraftRow>>({});
   const [filter, setFilter] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -72,7 +74,7 @@ export function PurchaseOrderSheetView({ supplierId, getSupplier, createPurchase
   async function onSave(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
-    setError(null);
+    setSaveError(null);
     const lines = products.flatMap(product => {
       const draft = drafts[product.productId] ?? { quantity: '', itemName: '' };
       if (draft.quantity.trim() === '' || draft.quantity === '0') return [];
@@ -85,7 +87,7 @@ export function PurchaseOrderSheetView({ supplierId, getSupplier, createPurchase
       await createPurchaseOrder.execute(supplierId, lines);
       navigate('/purchasing');
     } catch (caught) {
-      setError(caught instanceof PurchaseInvalidError ? caught.code : t('purchaseFailed'));
+      setSaveError(caught instanceof PurchaseInvalidError ? caught.code : t('purchaseFailed'));
       setSaving(false);
     }
   }
@@ -95,6 +97,7 @@ export function PurchaseOrderSheetView({ supplierId, getSupplier, createPurchase
       <ScreenTitle>{t('newPurchaseOrder')}</ScreenTitle>
       {products.length === 0 && !error ? <StatusMessage tone="info">{t('purchaseNeedProducts')}</StatusMessage> : null}
       {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+      {saveError ? <ScreenToast tone="error" title={t('toastError')} message={saveError} onDone={() => setSaveError(null)} /> : null}
       <label htmlFor="order-filter">{t('filterProducts')}</label>
       <input id="order-filter" value={filter} onChange={event => setFilter(event.target.value)} />
       <form onSubmit={event => void onSave(event)}>
