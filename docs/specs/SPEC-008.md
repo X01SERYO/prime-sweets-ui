@@ -154,6 +154,7 @@ After saving, the view reloads the range and keeps open rows open. New error key
 | `sales/domain/quantity.ts`, `counter-sales/domain/quantity.ts` | `sanitize…` keeps one `/`, and one space between a whole number and a fraction (today it deletes spaces, which would read `1 1/2` as `11/2`). `parse…` accepts fractions through `fractionToDecimal`. Retail stays digits only |
 | `QuantityField`, `RetailLines`, `RetailCounterSaleView` | On blur and Enter, replace a valid fraction with its decimal before saving. `inputMode="text"` where decimals are accepted, because the decimal keypad has no `/` |
 | `previewLineTotal` (`saleLineName.ts`), `SaleLines.tsx`, `RetailCounterSaleView` line and total | Use `lineTotal`. Saved lines show the API's `totalPrice` and are never recalculated |
+| `shared/domain/quantity.ts` | `formatQuantity` keeps up to 3 decimals, so `0.333` is shown as `0,333` |
 
 ## 5. Files
 

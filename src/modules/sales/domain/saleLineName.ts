@@ -1,3 +1,5 @@
+import { lineTotal } from '@/shared/domain/lineTotal';
+
 export function groupSaleItems<T extends { productId: string }>(items: T[]): T[][] {
   const groups: T[][] = [];
   for (const item of items) {
@@ -38,5 +40,5 @@ function sentence(value: string): string {
 }
 
 export function previewLineTotal(unitPrice: number, quantity: number): number {
-  return Math.round(unitPrice * quantity * 100) / 100;
+  return lineTotal(unitPrice, quantity);
 }

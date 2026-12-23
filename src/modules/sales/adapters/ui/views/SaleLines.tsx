@@ -865,7 +865,7 @@ function PendingCard({
   const [quantity, setQuantity] = useState('1');
   const lineQuantity = parseQuantity(quantity);
   const lineTotal =
-    pending.unitPrice !== null && lineQuantity !== null ? Math.round(pending.unitPrice * lineQuantity * 100) / 100 : null;
+    pending.unitPrice !== null && lineQuantity !== null ? previewLineTotal(pending.unitPrice, lineQuantity) : null;
 
   function save() {
     if (lineQuantity === null) {

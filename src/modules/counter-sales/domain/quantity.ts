@@ -1,4 +1,5 @@
 import type { CounterSaleType } from '@/modules/counter-sales/domain/models/retailDay';
+import { fractionToDecimal, sanitizeDecimalQuantityInput } from '@/shared/domain/fraction';
 
 export function isRetailQuantity(quantity: number): boolean {
   return Number.isInteger(quantity) && quantity >= 1;
@@ -24,15 +25,7 @@ export function sanitizeCounterQuantityInput(value: string, saleType: CounterSal
   if (saleType !== 'WHOLESALE') {
     return value.replace(/\D/g, '');
   }
-  const compact = value.replace(/\s/g, '').replace(/[^\d.,]/g, '');
-  const separatorAt = compact.search(/[.,]/);
-  if (separatorAt < 0) {
-    return compact;
-  }
-  const separator = compact[separatorAt];
-  const whole = compact.slice(0, separatorAt).replace(/\D/g, '');
-  const fraction = (compact.slice(separatorAt + 1).match(/^\d*/)?.[0] ?? '').slice(0, 3);
-  return `${whole}${separator}${fraction}`;
+  return sanitizeDecimalQuantityInput(value);
 }
 
 export function parseCounterQuantity(value: string, saleType: CounterSaleType = 'RETAIL'): number | null {
@@ -43,6 +36,10 @@ export function parseCounterQuantity(value: string, saleType: CounterSaleType = 
     }
     const quantity = Number(trimmed);
     return isRetailQuantity(quantity) ? quantity : null;
+  }
+  if (trimmed.includes('/')) {
+    const fraction = fractionToDecimal(trimmed);
+    return fraction !== null && isWholesaleQuantity(fraction) ? fraction : null;
   }
   const compact = trimmed.replace(/\s/g, '');
   if (!/^(\d+([.,]\d{0,3})?|[.,]\d{1,3})$/.test(compact)) {

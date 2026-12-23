@@ -12,6 +12,8 @@ import { counterPrice, type CounterSaleResult, type CounterSaleType, type Retail
 import { counterTodayPath } from '@/modules/counter-sales/adapters/ui/counterPaths';
 import { isCounterQuantity, parseCounterQuantity, sanitizeCounterQuantityInput } from '@/modules/counter-sales/domain/quantity';
 import { retailErrorKey } from '@/modules/counter-sales/adapters/ui/hooks/retailErrorKey';
+import { replaceFractionInput } from '@/shared/domain/fraction';
+import { lineTotal } from '@/shared/domain/lineTotal';
 import { formatCurrency } from '@/shared/domain/money';
 import { formatQuantity } from '@/shared/domain/quantity';
 import type { MessageKey } from '@/shared/i18n/messages';
@@ -42,7 +44,7 @@ export function RetailCounterSaleView({
   const [payments, setPayments] = useState<Payment[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
-  const total = lines.reduce((sum, line) => sum + (counterPrice(line.product, saleType) ?? 0) * line.quantity, 0);
+  const total = lines.reduce((sum, line) => sum + lineTotal(counterPrice(line.product, saleType) ?? 0, line.quantity), 0);
 
   async function record(printInvoice: boolean, chosen: Payment[]) {
     setBusy(true);
@@ -202,19 +204,31 @@ function CounterRow({
         </button>
         <input
           value={draft}
-          inputMode={saleType === 'WHOLESALE' ? 'decimal' : 'numeric'}
+          inputMode={saleType === 'WHOLESALE' ? 'text' : 'numeric'}
           aria-label={t('retailQuantity')}
           onChange={event => {
             const next = sanitizeCounterQuantityInput(event.target.value, saleType);
             setDraft(next);
+            if (next.includes('/')) {
+              return;
+            }
             const parsed = parseCounterQuantity(next, saleType);
             if (parsed !== null) {
               onQuantity(parsed);
             }
           }}
           onBlur={() => {
-            const parsed = parseCounterQuantity(draft, saleType);
+            const shown = saleType === 'WHOLESALE' ? replaceFractionInput(draft, quantity => String(quantity)) : draft;
+            const parsed = parseCounterQuantity(shown, saleType);
+            if (parsed !== null) {
+              onQuantity(parsed);
+            }
             setDraft(String(parsed ?? line.quantity));
+          }}
+          onKeyDown={event => {
+            if (event.key === 'Enter') {
+              event.currentTarget.blur();
+            }
           }}
         />
         <button className="btn btn-secondary" type="button" aria-label={t('increaseQuantity')} onClick={() => step(1)}>
@@ -223,7 +237,7 @@ function CounterRow({
       </div>
       <span className="num retail-unit">{formatCurrency(price)}</span>
       <span className="num retail-tot">
-        <b>{formatCurrency(price * line.quantity)}</b>
+        <b>{formatCurrency(lineTotal(price, line.quantity))}</b>
       </span>
       <button type="button" className="retail-delete" aria-label={t('retailDelete')} onClick={onDelete}>
         <Trash2 aria-hidden="true" strokeWidth={1.8} />

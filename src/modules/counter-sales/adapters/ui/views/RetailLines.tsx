@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RetailDayItem } from '@/modules/counter-sales/domain/models/retailDay';
 import type { CounterSaleType } from '@/modules/counter-sales/domain/models/retailDay';
 import { isCounterQuantity, parseCounterQuantity, sanitizeCounterQuantityInput } from '@/modules/counter-sales/domain/quantity';
+import { replaceFractionInput } from '@/shared/domain/fraction';
 import { formatCurrency } from '@/shared/domain/money';
 import { useLocale } from '@/shared/i18n/useLocale';
 
@@ -139,11 +140,15 @@ function RetailQuantity({
   }, [saved]);
 
   function commitOnce(next: string) {
-    if (sent.current === next) {
+    const shown = saleType === 'WHOLESALE' ? replaceFractionInput(next, quantity => String(quantity)) : next;
+    if (shown !== next) {
+      onChange(shown);
+    }
+    if (sent.current === shown) {
       return;
     }
-    sent.current = next;
-    onCommit(next);
+    sent.current = shown;
+    onCommit(shown);
   }
 
   function step(delta: number) {
@@ -172,7 +177,7 @@ function RetailQuantity({
       <input
         value={value}
         disabled={disabled}
-        inputMode={saleType === 'WHOLESALE' ? 'decimal' : 'numeric'}
+        inputMode={saleType === 'WHOLESALE' ? 'text' : 'numeric'}
         aria-label={t('retailQuantity')}
         onChange={event => onChange(sanitizeCounterQuantityInput(event.target.value, saleType))}
         onKeyDown={event => {
