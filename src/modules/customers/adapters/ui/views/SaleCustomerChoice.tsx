@@ -1,6 +1,5 @@
 import { Plus, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link } from 'react-router';
 import { CustomerFormDialog } from '@/modules/customers/adapters/ui/views/CustomerFormDialog';
 import type { CreateCustomerUseCase } from '@/modules/customers/application/use-cases/createCustomer.useCase';
 import { useCustomerSearch } from '@/modules/customers/adapters/ui/hooks/useCustomerSearch';
@@ -103,7 +102,17 @@ export function SaleCustomerChoice({ searchCustomers, createCustomer, changing, 
           {search.error ? <ScreenToast tone="error" title={t('toastError')} message={t(search.error)} onDone={() => undefined} /> : null}
           {!search.loading && !search.error && search.customers.length === 0 ? (
             <StatusMessage tone="info">
-              {t('customerNoResults')} <Link to="/customers">{t('customerCreate')}</Link>
+              {t('customerNoResults')}{' '}
+              <button
+                className="btn btn-secondary"
+                type="button"
+                onClick={() => {
+                  search.closeResults();
+                  setCreating(true);
+                }}
+              >
+                {t('customerCreate')}
+              </button>
             </StatusMessage>
           ) : null}
           {search.customers.length > 0 ? (

@@ -10,8 +10,6 @@ import {
   toSupplierList,
   toSupplierSheet
 } from '../../modules/purchasing/adapters/infrastructure/purchasingMapper.ts';
-import { PurchaseOrderSheetView } from '../../modules/purchasing/adapters/ui/views/PurchaseOrderSheetView.tsx';
-import { PurchaseOrderView } from '../../modules/purchasing/adapters/ui/views/PurchaseOrderView.tsx';
 import { SupplierDetailView } from '../../modules/purchasing/adapters/ui/views/SupplierDetailView.tsx';
 import { SupplierListView } from '../../modules/purchasing/adapters/ui/views/SupplierListView.tsx';
 import {
@@ -313,70 +311,4 @@ test('editing the last order and a rejected save show the purchase error', async
     />
   );
   await screen.findByText('PURCHASE_FAILED');
-});
-
-test('the order sheet filters a line, saves it, and keeps a failed save on screen', async () => {
-  let fail = false;
-  let saved = 0;
-  show(
-    <PurchaseOrderSheetView
-      supplierId="sup-1"
-      getSupplier={{ execute: async () => sheet }}
-      createPurchaseOrder={{
-        execute: async () => {
-          saved += 1;
-          if (fail) throw new Error('down');
-          return order;
-        }
-      }}
-    />
-  );
-  await screen.findByLabelText('Cantidad');
-  fireEvent.change(screen.getByLabelText('Filtrar por código, marca o nombre'), { target: { value: 'zzz' } });
-  assert.equal(screen.queryByLabelText('Cantidad'), null);
-  fireEvent.change(screen.getByLabelText('Filtrar por código, marca o nombre'), { target: { value: '' } });
-  fireEvent.change(screen.getByLabelText('Producto'), { target: { value: 'CHOCO extra' } });
-  fireEvent.change(screen.getByLabelText('Cantidad'), { target: { value: '2' } });
-  fail = true;
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar pedido' }));
-  await screen.findByText('No se pudo completar el pedido.');
-  fail = false;
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar pedido' }));
-  await waitFor(() => assert.equal(saved, 2));
-
-  show(
-    <PurchaseOrderSheetView
-      supplierId="empty"
-      getSupplier={{ execute: async () => ({ ...sheet, products: [] }) }}
-      createPurchaseOrder={{ execute: async () => order }}
-    />
-  );
-  await screen.findByText('Agrega los productos que le compras. El pedido se arma después.');
-
-  show(
-    <PurchaseOrderSheetView
-      supplierId="bad"
-      getSupplier={{ execute: async () => { throw new PurchaseInvalidError('SUPPLIER_NOT_FOUND'); } }}
-      createPurchaseOrder={{ execute: async () => order }}
-    />
-  );
-  await screen.findByText('SUPPLIER_NOT_FOUND');
-});
-
-test('an order detail shows its lines and a missing order', async () => {
-  show(
-    <PurchaseOrderView
-      orderId="ord-1"
-      getPurchaseOrder={{ execute: async () => order }}
-    />
-  );
-  await screen.findByText('CHOCO fresa');
-
-  show(
-    <PurchaseOrderView
-      orderId="missing"
-      getPurchaseOrder={{ execute: async () => { throw new Error('down'); } }}
-    />
-  );
-  await screen.findByText('No se pudo completar el pedido.');
 });

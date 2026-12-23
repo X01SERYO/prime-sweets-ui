@@ -168,7 +168,7 @@ export function ClosingRow({
           <td>{formatCurrency(nequi)}</td>
           <td>{formatCurrency(closing.expensesTotal)}</td>
           <td>{formatCurrency(closing.profit)}</td>
-          <td>{cashButton}</td>
+          <td>{cashButton ?? <span className="closing-cash-empty">—</span>}</td>
         </tr>
         {grouped && open
           ? closing.days.map(day => <DayTableRow key={day.date} day={day} status={closing.cashStatus} />)
@@ -235,7 +235,7 @@ function DayTableRow({
       <td>{formatCurrency(methodTotal(day.byMethod, 'NEQUI'))}</td>
       <td>{formatCurrency(day.expensesTotal)}</td>
       <td>{formatCurrency(day.profit)}</td>
-      <td></td>
+      <td><span className="closing-cash-empty">—</span></td>
     </tr>
   );
 }

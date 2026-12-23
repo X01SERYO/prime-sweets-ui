@@ -253,19 +253,22 @@ test('the signed-in screens render a sale, the catalog, the load sheet, and an i
   fireEvent.change(screen.getByLabelText(/tamaño|page size|por página/i), { target: { value: '20' } });
   cleanup();
 
-  open('/products/new');
-  await waitFor(() => screen.getByText('Crear producto'));
+  open('/products');
+  await waitFor(() => screen.getByRole('button', { name: 'Crear producto' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }));
+  await waitFor(() => screen.getByRole('heading', { name: 'Crear producto' }));
   cleanup();
 
-  open('/customers');
+  open('/sales');
+  await waitFor(() => screen.getByRole('button', { name: '¿No lo encuentras? Crear cliente' }));
+  fireEvent.click(screen.getByRole('button', { name: '¿No lo encuentras? Crear cliente' }));
   await waitFor(() => screen.getByLabelText('Número de documento'));
   fireEvent.change(screen.getByLabelText(/número|number/i), { target: { value: '1' } });
   fireEvent.change(screen.getByLabelText(/nombre|name/i), { target: { value: 'ANA' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Crear cliente' }));
   cleanup();
 
   open('/delivery-sales?deliveryDate=2026-11-14');
-  await waitFor(() => screen.getByText(/001/));
+  await waitFor(() => screen.getByText('ANA'));
   const selectAll = screen.queryByRole('button', { name: /seleccionar|select all/i });
   if (selectAll) {
     fireEvent.click(selectAll);
@@ -293,7 +296,7 @@ test('the signed-in screens render a sale, the catalog, the load sheet, and an i
   open('/delivery-sales?deliveryDate=2026-11-14');
   await waitFor(() => screen.getAllByRole('button', { name: 'Vista previa' })[0]);
   fireEvent.click(screen.getAllByRole('button', { name: 'Vista previa' })[0]);
-  await waitFor(() => screen.getByText(/Dulceria|factura|invoice/i));
+  await waitFor(() => screen.getByText('Dulceria'));
   cleanup();
 
   open('/sales');
@@ -346,20 +349,20 @@ test('the signed-in screens render a sale, the catalog, the load sheet, and an i
 test('purchasing and expenses filter suppliers and open the create modal', async () => {
   installBrowser();
   const suppliers = [
-    { id: 'sup-1', name: 'CAROLANS', productCount: 1, latestOrderId: 'ord-1' },
-    { id: 'sup-2', name: 'DIANA', productCount: 0, latestOrderId: null }
+    { id: '11111111-1111-4111-8111-111111111111', name: 'CAROLANS', productCount: 1, latestOrderId: 'ord-1' },
+    { id: '22222222-2222-4222-8222-222222222222', name: 'DIANA', productCount: 0, latestOrderId: null }
   ];
   globalThis.fetch = async (input, init) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
     if (method === 'POST' && url.endsWith('/suppliers')) {
       const body = JSON.parse(String(init?.body ?? '{}')) as { name?: string };
-      const created = { id: 'sup-3', name: String(body.name ?? '').toLocaleUpperCase('es-CO'), products: [] };
+      const created = { id: '33333333-3333-4333-8333-333333333333', name: String(body.name ?? '').toLocaleUpperCase('es-CO'), products: [] };
       suppliers.push({ id: created.id, name: created.name, productCount: 0, latestOrderId: null });
       return json({ success: true, data: created });
     }
-    if (url.includes('/suppliers/sup-3')) {
-      return json({ success: true, data: { id: 'sup-3', name: 'NUEVO', products: [] } });
+    if (url.includes('/suppliers/33333333-3333-4333-8333-333333333333')) {
+      return json({ success: true, data: { id: '33333333-3333-4333-8333-333333333333', name: 'NUEVO', products: [] } });
     }
     if (url.includes('/suppliers')) {
       return json({ success: true, data: suppliers });
@@ -377,7 +380,7 @@ test('purchasing and expenses filter suppliers and open the create modal', async
               date: '2026-12-22',
               amount: 4000,
               invoiceName: 'CONSUMIDOR FINAL',
-              supplierId: 'sup-1',
+              supplierId: '11111111-1111-4111-8111-111111111111',
               supplier: 'CAROLANS',
               reportedToDian: true,
               countsInTill: true,

@@ -53,7 +53,9 @@ export const shellMessages = catalog(
     nothingToLoad: 'Nada que cargar',
     unitsToLoad: '{count} unidades',
     daySaleCountOne: '1 venta',
-    daySaleCount: '{count} ventas'
+    daySaleCount: '{count} ventas',
+    screenMissing: 'Esta pantalla no existe',
+    screenMissingHint: 'Use el menú para abrir una sección disponible.'
   },
   {
     languageLabel: 'Switch language to Spanish',
@@ -107,6 +109,8 @@ export const shellMessages = catalog(
     nothingToLoad: 'Nothing to load',
     unitsToLoad: '{count} units',
     daySaleCountOne: '1 sale',
-    daySaleCount: '{count} sales'
+    daySaleCount: '{count} sales',
+    screenMissing: 'This screen does not exist',
+    screenMissingHint: 'Use the menu to open an available section.'
   }
 );

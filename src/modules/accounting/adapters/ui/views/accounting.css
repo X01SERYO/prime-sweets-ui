@@ -165,6 +165,13 @@
   cursor: pointer;
 }
 
+.closing-table th:first-child,
+.closing-table td:first-child {
+  width: 13rem;
+  max-width: 13rem;
+  white-space: nowrap;
+}
+
 .closing-table .closing-toggle,
 .closing-table .closing-date {
   justify-content: flex-start;
@@ -228,9 +235,20 @@
 
 .closing-table th:last-child,
 .closing-table td:last-child {
-  width: 1%;
+  width: 9.75rem;
+  min-width: 9.75rem;
+  max-width: 9.75rem;
   text-align: left;
   white-space: nowrap;
+  vertical-align: middle;
+}
+
+.closing-cash-empty {
+  display: inline-block;
+  min-width: 1.25rem;
+  color: #7a9499;
+  font-weight: 700;
+  line-height: 2rem;
 }
 
 .btn.closing-cash-open {
