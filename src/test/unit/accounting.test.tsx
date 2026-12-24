@@ -14,7 +14,7 @@ import { RecordClosingTillUseCase } from '@/modules/accounting/application/use-c
 import type { AccountingPort } from '@/modules/accounting/application/ports/accounting.port';
 import type { ClosingCashPort } from '@/modules/accounting/application/ports/closingCash.port';
 import type { CashDraft, CounterAccounting, RouteAccounting, TillDraft } from '@/modules/accounting/domain/models/accounting';
-import { cashError, showsCashStatus } from '@/modules/accounting/domain/cashError';
+import { cashAvailable, cashComplete, cashError, derivedTill, showsCashStatus } from '@/modules/accounting/domain/cashError';
 import { currentMonthRange } from '@/modules/accounting/domain/monthRange';
 import { CounterExpensesView } from '@/modules/counter-sales/adapters/ui/views/CounterExpensesView';
 import { AddCounterExpenseUseCase } from '@/modules/counter-sales/application/use-cases/addCounterExpense.useCase';
@@ -288,14 +288,11 @@ test('counter closings start collapsed and each cash status renders as specified
   assert.ok(screen.getAllByText('Egresos').length > 0);
   assert.ok(screen.getByText('18-12-2026'));
   assert.equal(screen.queryByText('21-12-2026'), null);
-  assert.ok(screen.getAllByLabelText('Saldo en caja').length > 0);
-  const tillInputs = screen.getAllByLabelText('Saldo en caja') as HTMLInputElement[];
-  assert.equal(tillInputs.at(-1)?.value, '$ 481.600');
-  fireEvent.change(tillInputs.at(-1)!, { target: { value: '481700' } });
-  fireEvent.blur(tillInputs.at(-1)!);
+  assert.equal(screen.queryByLabelText('Saldo en caja'), null);
+  assert.ok(screen.getAllByText(/481\.600/).length > 0);
   assert.equal(screen.queryByRole('button', { name: 'Confirmar' }), null);
-  await waitFor(() => assert.equal(cashPort.tills.length, 1));
-  assert.deepEqual(cashPort.tills[0], { id: 'old', till: { tillBalance: 481700 } });
+  assert.equal(cashPort.tills.length, 0);
+  assert.equal(cashPort.saved.length, 0);
   const toggles = screen.getAllByRole('button', { expanded: false });
   assert.equal(toggles.length, 1);
   fireEvent.click(toggles[0]);
@@ -311,17 +308,15 @@ test('counter closings start collapsed and each cash status renders as specified
   assert.equal(countedInputs[0].disabled, false);
   fireEvent.change(countedInputs[0], { target: { value: '218000' } });
   fireEvent.change(savedInputs[0], { target: { value: '100000' } });
-  assert.ok(screen.getAllByText(/262\.500/).length > 0);
-  assert.ok(screen.getAllByText('Incompleto').length > 0);
-  fireEvent.blur(savedInputs[0]);
-  assert.equal(cashPort.saved.length, 0);
-  const pendingTill = screen.getAllByLabelText('Saldo en caja')[0] as HTMLInputElement;
-  fireEvent.change(pendingTill, { target: { value: '0' } });
+  assert.ok(screen.getAllByText(/\+.*262\.500/).length > 0);
   assert.ok(screen.getAllByText('Completo').length > 0);
-  fireEvent.blur(pendingTill);
+  fireEvent.blur(savedInputs[0]);
   assert.equal(screen.queryByRole('button', { name: 'Confirmar' }), null);
   await waitFor(() => assert.equal(cashPort.saved.length, 1));
-  assert.deepEqual(cashPort.saved[0], { id: 'pending', cash: { openingBalance: 50000, countedCash: 218000, savedCash: 100000, tillBalance: 0 } });
+  assert.deepEqual(cashPort.saved[0], {
+    id: 'pending',
+    cash: { openingBalance: 50000, countedCash: 218000, savedCash: 100000, tillBalance: -44500 }
+  });
   await waitFor(() => assert.ok(memory.counterCalls.length >= 2));
 });
 
@@ -477,7 +472,15 @@ test('expenses default the form, confirm before save, and show the listed rows',
 });
 
 test('cash error subtracts expenses and the amount saved from the counted cash', () => {
-  assert.equal(cashError(50000, 200000, 30000, 100000, 218000), -98000);
+  assert.equal(cashError(50000, 200000, 30000, 100000, 218000), 98000);
+  assert.equal(derivedTill(218000, 98000), 120000);
+});
+
+test('saved cash can use the previous till plus the counted cash', () => {
+  assert.equal(cashAvailable(575990, 400500), 976490);
+  assert.equal(cashComplete(400500, 426000, 575990), true);
+  assert.equal(cashComplete(400500, 976491, 575990), false);
+  assert.equal(cashComplete(null, null), false);
 });
 
 test('cash status starts on 21 December 2026', () => {
@@ -506,11 +509,11 @@ test('the error column header shows the formula with an info icon', async () => 
       recordTill={new RecordClosingTillUseCase(new MemoryCash())}
     />
   );
-  const header = await screen.findByRole('columnheader', { name: 'Error' });
-  assert.equal(
-    header.getAttribute('title'),
-    'Error = (Saldo en caja del día anterior + Efectivo − Egresos − Lo que guarda) − Efectivo contado'
-  );
+  const header = await screen.findByRole('columnheader', { name: /^Error/ });
+  assert.equal(header.getAttribute('title'), null);
+  assert.equal(header.querySelector('.closing-formula-bubble')?.textContent, 'Contado − (Saldo ant. + Efectivo − Egresos − Guarda)');
+  const tillHeader = screen.getByRole('columnheader', { name: /^Saldo en caja/ });
+  assert.equal(tillHeader.querySelector('.closing-formula-bubble')?.textContent, 'Contado − Error (+ resta, − suma)');
   assert.ok(header.querySelector('svg'));
   assert.equal(screen.getAllByRole('cell').some(cell => cell.getAttribute('title')), false);
 });

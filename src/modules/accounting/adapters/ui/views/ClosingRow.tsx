@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react';
 import type { RecordClosingCashUseCase } from '@/modules/accounting/application/use-cases/recordClosingCash.useCase';
 import type { RecordClosingTillUseCase } from '@/modules/accounting/application/use-cases/recordClosingTill.useCase';
 import { useClosingCash } from '@/modules/accounting/adapters/ui/hooks/useClosingCash';
-import { cashComplete, cashError, showsCashStatus } from '@/modules/accounting/domain/cashError';
+import { cashAvailable, cashComplete, cashError, derivedTill, showsCashStatus } from '@/modules/accounting/domain/cashError';
 import { methodTotal } from '@/modules/accounting/domain/monthRange';
 import type { AccountingClosing, AccountingClosingDay } from '@/modules/accounting/domain/models/accounting';
-import { formatCurrency, formatPesosAmount, formatPesosInput, parsePesosInput } from '@/shared/domain/money';
+import { formatCurrency, formatPesosAmount, formatPesosInput, formatSignedCurrency, parsePesosInput } from '@/shared/domain/money';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { ScreenToast } from '@/shared/ui/ScreenToast';
 
@@ -35,74 +35,59 @@ export function ClosingRow({
   const editable = tracked && !blocked && (closing.cashStatus === 'PENDING' || closing.cashEditable);
   const grouped = closing.days.length > 1;
   const cashSold = methodTotal(closing.byMethod, 'CASH');
-  const nequi = methodTotal(closing.byMethod, 'NEQUI');
   const opening = recorded?.openingBalance ?? closing.suggestedOpening ?? 0;
   const [counted, setCounted] = useState(recorded ? formatPesosAmount(recorded.countedCash) : '');
   const [saved, setSaved] = useState(recorded ? formatPesosAmount(recorded.savedCash) : '');
-  const [till, setTill] = useState(closing.tillBalance == null ? '' : formatPesosAmount(closing.tillBalance));
   const [toast, setToast] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
 
   useEffect(() => {
     setCounted(closing.cash ? formatPesosAmount(closing.cash.countedCash) : '');
     setSaved(closing.cash ? formatPesosAmount(closing.cash.savedCash) : '');
-    setTill(closing.tillBalance == null ? '' : formatPesosAmount(closing.tillBalance));
-  }, [closing.id, closing.cash, closing.cashStatus, closing.tillBalance]);
+  }, [closing.id, closing.cash, closing.cashStatus]);
 
   const countedValue = parsePesosInput(counted);
   const savedValue = parsePesosInput(saved);
-  const tillValue = parsePesosInput(till);
-  const complete = tracked
-    ? cashComplete(countedValue, savedValue, tillValue) && (savedValue ?? 0) <= (countedValue ?? 0)
-    : tillValue !== null && tillValue >= 0;
+  const available = countedValue === null ? null : cashAvailable(opening, countedValue);
+  const complete = cashComplete(countedValue, savedValue, opening);
   const liveError =
-    tracked && countedValue !== null && savedValue !== null && countedValue >= 0 && savedValue >= 0 && savedValue <= countedValue
+    tracked &&
+    countedValue !== null &&
+    savedValue !== null &&
+    available !== null &&
+    countedValue >= 0 &&
+    savedValue >= 0 &&
+    savedValue <= available
       ? cashError(opening, cashSold, closing.expensesTotal, savedValue, countedValue)
       : null;
+  const tillValue =
+    liveError === null || countedValue === null ? closing.tillBalance : derivedTill(countedValue, liveError);
 
   async function saveOnBlur() {
-    if (cash.saving) {
+    if (cash.saving || !editable) {
       return;
     }
-    if (tillValue !== null && tillValue < 0) {
+    if (countedValue === null || savedValue === null || tillValue === null) {
+      return;
+    }
+    if (countedValue < 0 || savedValue < 0 || savedValue > cashAvailable(opening, countedValue)) {
       setToast({ tone: 'error', message: t('INVALID_CASH_AMOUNT') });
       return;
     }
-    const cashReady = editable && countedValue !== null && savedValue !== null && tillValue !== null;
-    if (cashReady && (countedValue < 0 || savedValue < 0 || savedValue > countedValue)) {
-      setToast({ tone: 'error', message: t('INVALID_CASH_AMOUNT') });
+    if (recorded && recorded.countedCash === countedValue && recorded.savedCash === savedValue) {
       return;
     }
-    const cashChanged =
-      cashReady && !(recorded && recorded.countedCash === countedValue && recorded.savedCash === savedValue);
-    const tillChanged = tillValue !== null && closing.tillBalance !== tillValue;
-    if (!cashChanged && !tillChanged) {
+    const ok = await cash.save(closing.id, {
+      openingBalance: opening,
+      countedCash: countedValue,
+      savedCash: savedValue,
+      tillBalance: tillValue
+    });
+    if (ok) {
+      setToast({ tone: 'success', message: t('accountingCashSaved') });
+      await onSaved();
       return;
     }
-
-    if (cashChanged && countedValue !== null && savedValue !== null) {
-      const ok = await cash.save(closing.id, {
-        openingBalance: opening,
-        countedCash: countedValue,
-        savedCash: savedValue,
-        ...(tillValue !== null ? { tillBalance: tillValue } : {})
-      });
-      if (ok) {
-        setToast({ tone: 'success', message: t('accountingCashSaved') });
-        await onSaved();
-        return;
-      }
-      setToast({ tone: 'error', message: t(cash.error ?? 'accountingLoadFailed') });
-      return;
-    }
-    if (tillChanged && tillValue !== null) {
-      const ok = await cash.saveTill(closing.id, { tillBalance: tillValue });
-      if (ok) {
-        setToast({ tone: 'success', message: t('accountingTillSaved') });
-        await onSaved();
-        return;
-      }
-      setToast({ tone: 'error', message: t(cash.error ?? 'accountingLoadFailed') });
-    }
+    setToast({ tone: 'error', message: t(cash.error ?? 'accountingLoadFailed') });
   }
 
   const countedField = cashField({
@@ -121,15 +106,8 @@ export function ClosingRow({
     onChange: setSaved,
     onCommit: () => void saveOnBlur()
   });
-  const tillField = cashField({
-    label: t('accountingBalance'),
-    value: till,
-    editable: true,
-    disabled: cash.saving,
-    onChange: setTill,
-    onCommit: () => void saveOnBlur()
-  });
-  const errorText = liveError === null ? '—' : formatCurrency(liveError);
+  const tillText = tillValue === null ? '—' : formatCurrency(tillValue);
+  const errorText = liveError === null ? '—' : formatSignedCurrency(liveError);
   const statusTracked = showsCashStatus(closing.lastDate);
   const statusText = !statusTracked ? '—' : complete ? t('accountingComplete') : t('accountingIncomplete');
 
@@ -162,12 +140,12 @@ export function ClosingRow({
           </td>
           <td>{formatCurrency(closing.sold)}</td>
           <td>{formatCurrency(cashSold)}</td>
-          <td>{formatCurrency(nequi)}</td>
-          <td>{formatCurrency(closing.expensesTotal)}</td>
+          <td className={closing.profit > 0 ? 'is-gain' : closing.profit < 0 ? 'is-short' : undefined}>{formatCurrency(closing.profit)}</td>
+          <td className={closing.expensesTotal > 0 ? 'is-short' : undefined}>{formatExpense(closing.expensesTotal)}</td>
           <td>{countedField}</td>
           <td>{savedField}</td>
-          <td>{tillField}</td>
-          <td className={liveError !== null && liveError !== 0 ? 'is-short' : undefined}>{errorText}</td>
+          <td className={errorTone(liveError)}>{errorText}</td>
+          <td>{tillText}</td>
           <td>
             <span className={`closing-status ${!statusTracked ? '' : complete ? 'is-complete' : 'is-incomplete'}`}>
               {statusText}
@@ -206,12 +184,12 @@ export function ClosingRow({
           <dd>{formatCurrency(cashSold)}</dd>
         </div>
         <div>
-          <dt>{t('accountingNequi')}</dt>
-          <dd>{formatCurrency(nequi)}</dd>
+          <dt>{t('accountingProfit')}</dt>
+          <dd className={closing.profit > 0 ? 'is-gain' : closing.profit < 0 ? 'is-short' : undefined}>{formatCurrency(closing.profit)}</dd>
         </div>
         <div>
           <dt>{t('accountingExpenses')}</dt>
-          <dd>{formatCurrency(closing.expensesTotal)}</dd>
+          <dd className={closing.expensesTotal > 0 ? 'is-short' : undefined}>{formatExpense(closing.expensesTotal)}</dd>
         </div>
         <div>
           <dt>{t('accountingCounted')}</dt>
@@ -222,12 +200,12 @@ export function ClosingRow({
           <dd>{savedField}</dd>
         </div>
         <div>
-          <dt>{t('accountingBalance')}</dt>
-          <dd>{tillField}</dd>
+          <dt>{t('accountingDifference')}</dt>
+          <dd className={errorTone(liveError)}>{errorText}</dd>
         </div>
         <div>
-          <dt>{t('accountingDifference')}</dt>
-          <dd className={liveError !== null && liveError !== 0 ? 'is-short' : undefined}>{errorText}</dd>
+          <dt>{t('accountingBalance')}</dt>
+          <dd>{tillText}</dd>
         </div>
         <div>
           <dt>{t('accountingCashColumn')}</dt>
@@ -242,7 +220,7 @@ export function ClosingRow({
               <ClosingFigures
                 sold={day.sold}
                 cashSold={methodTotal(day.byMethod, 'CASH')}
-                nequi={methodTotal(day.byMethod, 'NEQUI')}
+                profit={day.profit}
                 expenses={day.expensesTotal}
               />
             </div>
@@ -251,6 +229,13 @@ export function ClosingRow({
       {notice}
     </article>
   );
+}
+
+function errorTone(error: number | null): string | undefined {
+  if (error === null || error === 0) {
+    return undefined;
+  }
+  return error > 0 ? 'is-gain' : 'is-short';
 }
 
 function cashField({
@@ -291,8 +276,8 @@ function DayTableRow({ day, status }: { day: AccountingClosingDay; status: Accou
       <td>{formatDay(day.date)}</td>
       <td>{formatCurrency(day.sold)}</td>
       <td>{formatCurrency(methodTotal(day.byMethod, 'CASH'))}</td>
-      <td>{formatCurrency(methodTotal(day.byMethod, 'NEQUI'))}</td>
-      <td>{formatCurrency(day.expensesTotal)}</td>
+      <td className={day.profit > 0 ? 'is-gain' : day.profit < 0 ? 'is-short' : undefined}>{formatCurrency(day.profit)}</td>
+      <td className={day.expensesTotal > 0 ? 'is-short' : undefined}>{formatExpense(day.expensesTotal)}</td>
       <td>
         <span className="closing-cash-empty">—</span>
       </td>
@@ -315,12 +300,12 @@ function DayTableRow({ day, status }: { day: AccountingClosingDay; status: Accou
 function ClosingFigures({
   sold,
   cashSold,
-  nequi,
+  profit,
   expenses
 }: {
   sold: number;
   cashSold: number;
-  nequi: number;
+  profit: number;
   expenses: number;
 }) {
   const { t } = useLocale();
@@ -335,15 +320,19 @@ function ClosingFigures({
         <dd>{formatCurrency(cashSold)}</dd>
       </div>
       <div>
-        <dt>{t('accountingNequi')}</dt>
-        <dd>{formatCurrency(nequi)}</dd>
+        <dt>{t('accountingProfit')}</dt>
+        <dd className={profit > 0 ? 'is-gain' : profit < 0 ? 'is-short' : undefined}>{formatCurrency(profit)}</dd>
       </div>
       <div>
         <dt>{t('accountingExpenses')}</dt>
-        <dd>{formatCurrency(expenses)}</dd>
+        <dd className={expenses > 0 ? 'is-short' : undefined}>{formatExpense(expenses)}</dd>
       </div>
     </dl>
   );
+}
+
+function formatExpense(amount: number): string {
+  return amount > 0 ? formatCurrency(-amount) : formatCurrency(0);
 }
 
 function closingLabel(closing: AccountingClosing): string {

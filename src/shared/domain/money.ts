@@ -2,6 +2,13 @@ export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount);
 }
 
+export function formatSignedCurrency(amount: number): string {
+  const body = formatCurrency(Math.abs(amount));
+  if (amount > 0) return `+${body}`;
+  if (amount < 0) return `-${body}`;
+  return body;
+}
+
 export function formatPesosAmount(amount: number): string {
   if (!Number.isFinite(amount)) {
     return '';

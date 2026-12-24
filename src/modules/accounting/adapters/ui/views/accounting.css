@@ -141,28 +141,70 @@
   font-size: 0.64rem;
 }
 
-.closing-table th[title] {
-  cursor: help;
-}
-
-.closing-error-head {
+.closing-formula-head {
   display: inline-flex;
   align-items: center;
   gap: 0.15rem;
 }
 
-.closing-error-head svg {
+.closing-formula-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: help;
+}
+
+.closing-formula-tip svg {
   width: 0.72rem;
   height: 0.72rem;
   flex: none;
 }
 
+.closing-formula-bubble {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 0.2rem);
+  z-index: 30;
+  width: max-content;
+  max-width: 13.5rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  background: #12363c;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  box-shadow: 0 8px 18px rgb(16 40 44 / 0.22);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.06s linear;
+}
+
+.closing-formula-tip:hover .closing-formula-bubble,
+.closing-formula-tip:focus-visible .closing-formula-bubble {
+  opacity: 1;
+  visibility: visible;
+}
+
+.closing-table th:nth-child(8) .closing-formula-bubble,
+.closing-table th:nth-child(9) .closing-formula-bubble {
+  left: auto;
+  right: 0;
+}
+
 .closing-table .money-input {
   width: 100%;
   min-width: 0;
-  height: 1.65rem;
-  min-height: 1.65rem;
-  padding: 0.1rem 0.2rem;
+  height: 1.4rem;
+  min-height: 1.4rem;
+  padding: 0.04rem 0.12rem;
   font-size: 0.64rem;
 }
 
@@ -191,7 +233,13 @@
 
 .closing-table td.is-short,
 .closing-figures .is-short {
-  color: #b42318;
+  color: #c94400;
+  font-weight: 700;
+}
+
+.closing-table td.is-gain,
+.closing-figures .is-gain {
+  color: #1c7a4a;
   font-weight: 700;
 }
 
@@ -243,7 +291,7 @@
 
 .closing-table th:first-child,
 .closing-table td:first-child {
-  width: 14%;
+  width: 20%;
   max-width: none;
   white-space: normal;
 }
@@ -256,7 +304,6 @@
 }
 
 .closing-day-row td:first-child {
-  padding-left: 1.6rem;
   font-weight: 600;
 }
 
@@ -312,20 +359,20 @@
 .closing-table th:nth-child(6),
 .closing-table td:nth-child(6),
 .closing-table th:nth-child(7),
-.closing-table td:nth-child(7),
-.closing-table th:nth-child(8),
-.closing-table td:nth-child(8) {
-  width: 12%;
+.closing-table td:nth-child(7) {
+  width: 9.5%;
 }
 
+.closing-table th:nth-child(8),
+.closing-table td:nth-child(8),
 .closing-table th:nth-child(9),
 .closing-table td:nth-child(9) {
-  width: 10%;
+  width: 9%;
 }
 
 .closing-table th:last-child,
 .closing-table td:last-child {
-  width: 10%;
+  width: 9%;
   text-align: left;
   white-space: nowrap;
   vertical-align: middle;
@@ -435,7 +482,11 @@ dialog.closing-cash-modal {
 }
 
 .closing-cash-summary .is-short {
-  color: #b42318;
+  color: #c94400;
+}
+
+.closing-cash-summary .is-gain {
+  color: #1c7a4a;
 }
 
 .closing-cash-actions {
@@ -479,7 +530,11 @@ dialog.closing-cash-modal {
 }
 
 .closing-figures .is-short {
-  color: #b42318;
+  color: #c94400;
+}
+
+.closing-figures .is-gain {
+  color: #1c7a4a;
 }
 
 .closing-detail ul {
@@ -873,6 +928,13 @@ dialog.expense-form-modal {
 @media (min-width: 48rem) {
   .closing-figures {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .closing-table th:first-child,
+  .closing-table td:first-child {
+    width: 22%;
   }
 }
 

@@ -51,9 +51,8 @@ export function CounterAccountingView({
             <div className="accounting-totals">
               <div className="is-sold"><span>{t('accountingSold')}</span><b>{formatCurrency(data.totals.sold)}</b></div>
               <div className="is-cash"><span>{t('accountingCashSold')}</span><b>{formatCurrency(methodTotal(data.totals.byMethod, 'CASH'))}</b></div>
-              <div className="is-nequi"><span>{t('accountingNequi')}</span><b>{formatCurrency(methodTotal(data.totals.byMethod, 'NEQUI'))}</b></div>
-              <div className="is-expenses"><span>{t('accountingExpenses')}</span><b>{formatCurrency(data.totals.expenses)}</b></div>
               <div className="is-profit"><span>{t('accountingProfit')}</span><b>{formatCurrency(data.totals.profit)}</b></div>
+              <div className="is-expenses"><span>{t('accountingExpenses')}</span><b>{formatCurrency(data.totals.expenses)}</b></div>
             </div>
             {rows.length === 0 ? (
               <StatusMessage tone="info">
@@ -68,16 +67,15 @@ export function CounterAccountingView({
                       <th>{t('accountingDate')}</th>
                       <th>{t('accountingSoldDay')}</th>
                       <th>{t('accountingCashSold')}</th>
-                      <th>{t('accountingNequi')}</th>
+                      <th>{t('accountingProfit')}</th>
                       <th>{t('accountingExpenses')}</th>
                       <th>{t('accountingCounted')}</th>
                       <th>{t('accountingSaved')}</th>
-                      <th>{t('accountingBalance')}</th>
-                      <th title={t('accountingErrorHelp')}>
-                        <span className="closing-error-head">
-                          {t('accountingDifference')}
-                          <Info aria-hidden="true" strokeWidth={1.8} />
-                        </span>
+                      <th>
+                        <FormulaHead label={t('accountingDifference')} help={t('accountingErrorHelp')} />
+                      </th>
+                      <th>
+                        <FormulaHead label={t('accountingBalance')} help={t('accountingBalanceHelp')} />
                       </th>
                       <th>{t('accountingCashColumn')}</th>
                     </tr>
@@ -135,4 +133,18 @@ function useWideAccounting() {
   }, []);
 
   return wide;
+}
+
+function FormulaHead({ label, help }: { label: string; help: string }) {
+  return (
+    <span className="closing-formula-head">
+      {label}
+      <button className="closing-formula-tip" type="button" aria-label={help}>
+        <Info aria-hidden="true" strokeWidth={1.8} />
+        <span className="closing-formula-bubble" aria-hidden="true">
+          {help}
+        </span>
+      </button>
+    </span>
+  );
 }
