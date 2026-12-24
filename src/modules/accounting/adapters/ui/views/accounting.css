@@ -304,24 +304,26 @@
 }
 
 .closing-day-row td:first-child {
+  padding-left: 1.15rem;
   font-weight: 600;
 }
 
 .closing-day {
   margin-top: 0.7rem;
   padding-top: 0.55rem;
+  padding-left: 0.85rem;
   border-top: 1px solid var(--line);
 }
 
 .closing-table .closing-toggle svg {
-  width: 1.05rem;
-  height: 1.05rem;
+  width: 0.85rem;
+  height: 0.85rem;
   flex: 0 0 auto;
   transition: transform 0.15s ease;
 }
 
-.closing-table .closing-toggle[aria-expanded='true'] svg {
-  transform: rotate(180deg);
+.closing-table .closing-toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
 }
 
 .closing-table-row.is-pending td {
@@ -341,19 +343,19 @@
 }
 
 .closing-day-row.is-pending td {
-  background: #fffaf5;
+  background: #fffdfb;
 }
 
 .closing-day-row.is-blocked td {
-  background: #fff7f3;
+  background: #fffbf9;
 }
 
 .closing-day-row.is-recorded td {
-  background: #f5faf2;
+  background: #fafcf8;
 }
 
 .closing-day-row.is-not_tracked td {
-  background: #f8fcfc;
+  background: #fcfefe;
 }
 
 .closing-table th:nth-child(6),
@@ -379,11 +381,9 @@
 }
 
 .closing-cash-empty {
-  display: inline-block;
   min-width: 1.25rem;
   color: #7a9499;
   font-weight: 700;
-  line-height: 2rem;
 }
 
 .btn.closing-cash-open {

@@ -291,7 +291,7 @@ function DayTableRow({ day, status }: { day: AccountingClosingDay; status: Accou
         <span className="closing-cash-empty">—</span>
       </td>
       <td>
-        <span className="closing-cash-empty">—</span>
+        <span className="closing-status">—</span>
       </td>
     </tr>
   );
