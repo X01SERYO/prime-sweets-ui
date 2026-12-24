@@ -11,6 +11,7 @@ import { PurchaseInvalidError } from '@/modules/purchasing/domain/errors/purchas
 import type { PurchaseOrder } from '@/modules/purchasing/domain/models/purchaseOrder';
 import type { SupplierListItem } from '@/modules/purchasing/domain/models/supplier';
 import { CreateSupplierDialog } from '@/modules/purchasing/adapters/ui/views/CreateSupplierDialog';
+import type { MessageKey } from '@/shared/i18n/messages';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { formatQuantity } from '@/shared/domain/quantity';
 import { ScreenToast } from '@/shared/ui/ScreenToast';
@@ -38,7 +39,7 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
   const [textSupplier, setTextSupplier] = useState<SupplierListItem | null>(null);
 
   useEffect(() => {
-    void listSuppliers.execute().then(setItems).catch(caught => setError(messageOf(caught, t('purchaseFailed'))));
+    void listSuppliers.execute().then(setItems).catch(caught => setError(messageOf(caught, t('purchaseFailed'), t)));
   }, [listSuppliers, t]);
 
   const visible = useMemo(() => {
@@ -57,7 +58,7 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
       setCreating(false);
       navigate(`/purchasing/${created.id}`);
     } catch (caught) {
-      setActionError(messageOf(caught, t('purchaseFailed')));
+      setActionError(messageOf(caught, t('purchaseFailed'), t));
     } finally {
       setCreatingBusy(false);
     }
@@ -75,7 +76,7 @@ export function SupplierListView({ listSuppliers, createSupplier, renameSupplier
       setItems(current => current.map(row => (row.id === item.id ? { ...row, name: next } : row)));
       setEditingId(null);
     } catch (caught) {
-      setActionError(messageOf(caught, t('purchaseFailed')));
+      setActionError(messageOf(caught, t('purchaseFailed'), t));
     }
   }
 
@@ -364,6 +365,10 @@ function normalize(value: string): string {
     .trim();
 }
 
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof PurchaseInvalidError ? error.code : fallback;
+function messageOf(error: unknown, fallback: string, translate: (key: MessageKey) => string): string {
+  if (!(error instanceof PurchaseInvalidError)) {
+    return fallback;
+  }
+  const translated = translate(error.code as MessageKey);
+  return translated || error.code;
 }

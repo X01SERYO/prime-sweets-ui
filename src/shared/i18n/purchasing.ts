@@ -59,6 +59,9 @@ export const purchasingMessages = catalog(
     orderUnitCountOne: '1 unidad',
     orderUnitCount: '{count} unidades',
     purchaseFailed: 'No se pudo completar el pedido.',
+    SUPPLIER_NAME_TAKEN: 'Ese proveedor ya existe.',
+    SUPPLIER_NAME_INVALID: 'El nombre del proveedor debe tener entre 1 y 120 caracteres.',
+    SUPPLIER_NOT_FOUND: 'No se encontró el proveedor.',
     filterProducts: 'Filtrar por código, marca o nombre'
   },
   {
@@ -119,6 +122,9 @@ export const purchasingMessages = catalog(
     orderUnitCountOne: '1 unit',
     orderUnitCount: '{count} units',
     purchaseFailed: 'The purchase order could not be completed.',
+    SUPPLIER_NAME_TAKEN: 'That supplier already exists.',
+    SUPPLIER_NAME_INVALID: 'The supplier name must be 1 to 120 characters.',
+    SUPPLIER_NOT_FOUND: 'The supplier was not found.',
     filterProducts: 'Filter by code, brand, or name'
   }
 );

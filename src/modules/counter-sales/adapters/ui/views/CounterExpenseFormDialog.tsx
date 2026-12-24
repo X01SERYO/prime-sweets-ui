@@ -7,6 +7,7 @@ import { CreateSupplierDialog } from '@/modules/purchasing/adapters/ui/views/Cre
 import { PurchaseInvalidError } from '@/modules/purchasing/domain/errors/purchaseInvalid.error';
 import type { SupplierListItem } from '@/modules/purchasing/domain/models/supplier';
 import { formatPesosAmount, formatPesosInput, parsePesosInput } from '@/shared/domain/money';
+import type { MessageKey } from '@/shared/i18n/messages';
 import { useLocale } from '@/shared/i18n/useLocale';
 import { ScreenToast } from '@/shared/ui/ScreenToast';
 import { StatusMessage } from '@/shared/ui/StatusMessage';
@@ -97,7 +98,11 @@ export function CounterExpenseFormDialog({
       setCreating(false);
       setCreated(true);
     } catch (caught) {
-      setCreateError(caught instanceof PurchaseInvalidError ? caught.code : t('expenseSupplierCreateFailed'));
+      setCreateError(
+        caught instanceof PurchaseInvalidError
+          ? t(caught.code as MessageKey) || caught.code
+          : t('expenseSupplierCreateFailed')
+      );
     } finally {
       setCreatingBusy(false);
     }
